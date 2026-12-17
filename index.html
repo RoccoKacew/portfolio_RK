@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocco Kacew · Portfolio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f6;color:#142c3f;font:16px/1.5 system-ui,sans-serif}
+main,header>div{width:min(1100px,92%);margin:auto}
+header{background:#142c3f;color:white}
+header>div{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:25px 0}
+strong{font-size:22px;letter-spacing:-.6px}
+nav{display:flex;gap:5px;flex-wrap:wrap}
+nav a,button{font:600 14px system-ui;padding:11px 14px;border-radius:7px;border:0;cursor:pointer;text-decoration:none}
+nav a{color:#d8e6ed}
+nav a[aria-current=page],nav a:hover{background:#a7e1d7;color:#142c3f}
+main{padding:5vh 0}
+#type{color:#126960;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px}
+h1{font-size:clamp(32px,5vw,51px);line-height:1.12;letter-spacing:-1.6px;margin:12px 0}
+p{margin:8px 0;color:#40576a}
+#intro{font-size:18px}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px;margin:30px 0 20px}
+section,form{background:white;border:1px solid #d6e0e4;padding:clamp(16px,2.3vw,28px);border-radius:14px;min-width:0}
+h2{margin:0;font-size:19px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button{color:#126960;background:#e6f4f0}
+button[type=submit]{background:#126960;color:white;width:100%;padding:14px}
+button:hover{filter:brightness(.94)}
+textarea,input{font:14px/1.7 monospace;border:1px solid #bdcdd4;border-radius:7px;background:#f8fafb;color:#142c3f;padding:10px;width:100%}
+textarea{height:185px;resize:vertical;white-space:pre;margin:15px 0 0}
+#nodes label{display:inline-block;width:46%;margin:6px 2% 8px 0}
+small{display:block;color:#536876;margin:7px 0 15px}
+#metric{font-size:clamp(32px,4vw,44px);font-weight:750;color:#126960;letter-spacing:-1.4px;overflow-wrap:anywhere}
+#label{font-size:15px;color:#445c69;display:block}
+.scroll{overflow:auto;max-height:340px;margin-top:22px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;border-bottom:1px solid #dce5e8;padding:11px 8px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:#eff5f5;position:sticky;top:0}
+td:last-child{color:#126960;font-weight:700}
+#error{color:#9f2b16;font-weight:600;overflow-wrap:anywhere}
+#method{font-size:15px;border-left:3px solid #238c80;padding-left:14px}
+footer{font-size:13px;color:#536876;margin-top:32px}
+@media(max-width:800px){.grid{grid-template-columns:100%}nav a{padding:9px 6px;font-size:13px}main{padding:25px 0}}
+</style>
+</head>
+<body>
+<header><div><strong>Rocco Kacew <span style="color:#a7e1d7">/ Portfolio</span></strong><nav id="nav" aria-label="Aplicaciones"></nav></div></header>
+<main>
+<div id="type"></div><h1 id="title"></h1><p id="intro"></p>
+<div class="grid">
+<form id="form">
+<div class="row"><h2><label for="input">Datos CSV</label></h2><button id="reset" type="button">Restaurar ejemplo</button></div>
+<textarea id="input" spellcheck="false" wrap="off"></textarea>
+<small>Conservá la primera fila. Usá comas entre campos, punto decimal y texto sin comillas.</small>
+<div id="nodes"><label>Desde<input id="from"></label><label>Hasta<input id="to"></label></div>
+<button type="submit">Calcular</button><div id="error" role="alert"></div>
+</form>
+<section aria-live="polite">
+<div id="result">
+<div class="row"><div><div id="metric"></div><span id="label"></span></div><button id="download">Descargar CSV</button></div>
+<div class="scroll"><table id="table"></table></div>
+</div>
+<p id="pending">Presioná Calcular para actualizar el resultado.</p>
+</section>
+</div>
+<p id="method"></p>
+<footer>Datos de ejemplo ficticios. Todo se procesa en tu navegador. Al cambiar de aplicación se restaura el ejemplo.</footer>
+</main>
+<style>#result:not([hidden])+#pending{display:none}</style>
+<script src="analysis.js"></script>
+<script src="ui.js"></script>
+</body></html>
