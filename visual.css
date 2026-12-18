@@ -1,0 +1,86 @@
+/* All image atlases are local. One request for nine project covers. */
+body{background:#f5f5f2;color:#19201f}
+header{background:transparent;border-color:#2028301a}
+.brand b{border-radius:50%;background:#17201e}
+.frame,.showcase,.product,#reference,.lookbook button,#lab #cover{position:relative;isolation:isolate;overflow:hidden}
+.frame:before,.showcase:before,.product:before,#reference:before,.lookbook button:before,#lab #cover:before{
+ content:"";position:absolute;z-index:-2;inset:-1%;background:url(atlas.webp) var(--pos,0% 0%)/300% 300% no-repeat;transition:transform .65s cubic-bezier(.2,.7,.2,1)}
+.frame.marea,body.marea{--pos:50% 0%}
+.frame.bastion,body.bastion{--pos:100% 0%}
+.frame.experimento{--pos:0% 50%}
+.frame.codec{--pos:50% 50%}
+.frame.stock{--pos:100% 50%}
+.frame.viajes{--pos:0% 100%}
+.frame.cobros{--pos:50% 100%}
+.frame.rutas{--pos:100% 100%}
+.showcase:before,.frame.casa:before,#reference:before,.lookbook button:before{
+ background:url(rooms.webp) center var(--slide,0%)/100% 300% no-repeat}
+.frame.equipo:before,.product:before{background:black url(builds.webp) center var(--slide,50%)/100% 300% no-repeat;inset:0}
+.frame.equipo{background:#020202}
+.frame.equipo:before{top:12%;bottom:12%}
+.hero3{grid-template-columns: .85fr 1.15fr;padding:38px 0;gap:5%}
+.hero3 h1{font-weight:600;line-height:.97;font-size:clamp(54px,6.3vw,92px);color:#13221f;margin:22px 0}
+.hero3 h1 em{font-family:Georgia,serif;font-weight:400;color:#815330}
+.hero3 .eyebrow{color:#665440}
+.hero3 .launch{background:#182924;color:white;border-radius:40px;padding:15px 22px}
+.showcase{aspect-ratio:1.5;box-shadow:0 19px 35px -23px #543d2f91;border-radius:18px}
+.showcase span{backdrop-filter:blur(12px);background:#231a11a1;border:1px solid #fff5;bottom:18px;left:18px;letter-spacing:.08em}
+.gallery .frame{width:100%;aspect-ratio:1.5}
+.gallery .card{border:0;background:#fff;box-shadow:0 6px 21px #21272209;transition:transform .32s,box-shadow .32s}
+.gallery .card:hover{transform:translateY(-5px);box-shadow:0 16px 30px #1323181a}
+.card:hover .frame:before,.showcase:hover:before,.lookbook button:hover:before{transform:scale(1.065)}
+.gallery .cardbody{padding:23px}
+.gallery .arrow{border-radius:50%;transition:.3s}
+.card:hover .arrow{transform:rotate(45deg)}
+.filter button{border-radius:40px}
+.editorial{display:grid;grid-template-columns:1fr min(29%,300px);gap:8px 32px;align-items:center;padding:20px 24px;background:white;border-radius:20px;box-shadow:0 8px 28px #21302809}
+.editorial .frame{grid-column:2;grid-row:1 / span 3;aspect-ratio:1.5;width:100%;border-radius:12px}
+.editorial>*:not(.frame){grid-column:1}
+#lab #cover{position:absolute;background:linear-gradient(0deg,#071521e0,transparent);border:0}
+#lab #cover:before{top:-10%;bottom:-10%;filter:brightness(.48)}
+#lab #cover h2{font-size:clamp(25px,6vw,84px);letter-spacing:-.065em;text-shadow:0 3px 14px #0007}
+#lab #cover button{background:white;color:#102136;border:none;border-radius:40px;padding:12px 32px}
+.lookbook{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#lab .lookbook button{height:85px;color:white;background:#312211;border:none;letter-spacing:.01em;font-size:16px;display:flex;align-items:end;text-shadow:0 1px 6px #000}
+.lookbook button:before{inset:-52% -2%}
+.lookbook button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent,#181205ae)}
+#lab .lookbook button[aria-pressed=true]{outline:2px solid #805b39;outline-offset:3px}
+#reference{border-radius:14px;aspect-ratio:1.5;display:flex;align-items:end;justify-content:space-between;padding:14px;gap:8px}
+#reference span{background:#171008af;color:white;padding:10px;font-size:13px;border-radius:8px}
+.casa #lab .panel{border:1px solid #e6ddd1;box-shadow:0 10px 30px #35241906}
+.casa #lab h3{font:normal 24px Georgia,serif}
+.casa #lab select,.casa #lab input{background:#faf8f4;border-color:#e2dbd2}
+.equipo{background:#0b0d12;--line:#272b36;--ink:#f6f7ff;--muted:#b3b8ca;--accent:#4cf4c8!important;--tint:#1b3736!important;color:var(--ink)}
+.equipo .brand b,.equipo #lab .primary{color:#0b1919;background:#67f1d5}
+.equipo .panel,.equipo #lab .stat,.equipo button,.equipo .scroll,.equipo th,.equipo .strip a,.equipo #lab select,.equipo #lab input{background:#151821;color:#eef1fc;border-color:#2b3140}
+.equipo #lab button:hover{border-color:#82decb}
+.equipo #lab .chassis{background:linear-gradient(155deg,#161c28,#07090e 60%);border:1px solid #2a3140;box-shadow:0 18px 46px #0004}
+.equipo #choices button{background:#1d212c;border-color:#303746;color:#f7fbff;padding:14px}
+.equipo #choices button:is(:hover,[aria-pressed=true]){background:#13302f;border-color:#6ee7d1;color:#78f4dc}
+.equipo #choices small{color:#adb6c8}
+.equipo .warn{background:#432920!important;color:#ffcdb6!important}
+.equipo #machine{padding:12px 0}
+.product{aspect-ratio:2;border-radius:10px;overflow:visible}
+.product:before{border-radius:10px}
+#lab .product .spot{position:absolute;transform:translate(-50%,-50%);width:29px;height:29px;border-radius:50%;padding:0;background:#0d161edb;color:#f5ffff;border:1px solid #ffffff9e;box-shadow:0 0 0 5px #ffffff15;backdrop-filter:blur(6px)}
+#lab .product .spot:is(:hover,[aria-pressed=true]){background:#73f3d9;color:#082a23;box-shadow:0 0 0 6px #71f9d835,0 0 30px #4ffbd5}
+.switcher{display:flex;justify-content:center;gap:4px;margin-top:12px}
+#lab .switcher button{padding:6px 16px;border-radius:22px;color:#a4b2c9;font-size:13px}
+#lab .switcher button[aria-pressed=true]{background:#364254;color:white}
+#focusLabel{text-align:center;color:#8bf5dc;margin:4px 0 15px;font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes reveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+ @keyframes pulse{50%{box-shadow:0 0 0 11px #76ffe413,0 0 24px #4ffbd5}}
+ .hero3,.gallery .card,.editorial,.workbench,#reference,#choices,#focusLabel{animation:reveal .45s ease-out both}
+ #lab .product .spot[aria-pressed=true]{animation:pulse 2.3s infinite}
+}
+@media(max-width:870px){.hero3{grid-template-columns:1fr;gap:22px}.hero3 h1{font-size:clamp(46px,10vw,68px);margin:14px 0}.hero3 .actions{gap:12px}.hero3 .launch{padding:12px 14px}.editorial{grid-template-columns:1fr;padding:14px;gap:8px}.editorial .frame{grid-column:1;grid-row:1;aspect-ratio:3.5}.editorial .frame:before{top:-68%;bottom:-68%}#lab .lookbook button{height:64px;font-size:13px}.lookbook button:before{inset:-10% -2%}#lab .product .spot{height:25px;width:25px;font-size:12px}.equipo #choices button{padding:11px}.equipo #lab .chassis{padding:12px}}
+
+#lab .product .spot{touch-action:manipulation}
+#lab .product .spot:before{content:"";position:absolute;inset:-5px}
+#lab .product .spot:hover:after{content:attr(title);position:absolute;background:#111926;color:white;border-radius:6px;padding:6px 10px;bottom:135%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+.equipo .stat,.equipo .panel{box-shadow:none}
+.equipo #lab .component a{color:#9cf9e9}
+#lab .stage #cover[hidden]{display:none}
+.frame.equipo:before{background-size:99% 300%}
+@media(max-width:480px){#lab .product .spot:before{inset:-2px}.equipo #liveTotal{font-size:18px}.switcher{margin:6px 0}.hero3 h1{letter-spacing:-2px}}

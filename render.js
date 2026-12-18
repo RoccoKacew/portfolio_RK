@@ -1,6 +1,6 @@
 'use strict';
 // CPU ray tracer. A median-split bounding volume hierarchy prunes primary and shadow rays.
-function trace({objects,camera,width,height,quality,light,start=0,end=height,pick}){
+function trace({objects,camera,width,height,quality,light,start=0,end=height,pick,atlas}){
  const pixels=new Uint8ClampedArray(width*(end-start)*4);
  const surfaces=new Uint16Array(width*(end-start));
  const minus=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -148,6 +148,29 @@ function trace({objects,camera,width,height,quality,light,start=0,end=height,pic
   const streak=X-Y*1.3-Z*.56;
   const beam=light===2?0:Math.min(1,Math.max(0,(1.05-Math.abs(streak-.48))*9))*Math.min(1,Math.abs(streak-.42)*14);
   shade+=beam*(.12+.14*Math.max(0,n[1]))+.06*Math.max(0,1-X*.6);
+ // Project original material samples into local surface coordinates.
+ // The geometry, visibility buffer and shadow rays stay independent of the textures.
+ if(atlas){
+  const u=(rel[0]+1)/2,v=(1-rel[1])/2;
+  const texel=(x,y)=>{const k=4*(Math.floor(y)*887+Math.floor(x));return [atlas[k],atlas[k+1],atlas[k+2]]};
+  const repeat=t=>t-Math.floor(t);
+  if(o.mat==='art'){rgb=texel(337+318*u,90+182*v);grain=1.13}
+  if(o.mat==='sky'&&light!==2){rgb=texel(2+91*u,3+418*v);grain=light===0?1.02:.76}
+  if(o.mat==='drape')rgb=texel(111+30*u,35+401*v);
+  if(o.mat==='slats'){rgb=texel(764+115*u,3+119*v);grain=1.3}
+  if(o.mat==='rug'){grain*=.68+texel(122+712*u,551+32*(rel[2]+1)/2)[0]/495}
+  if(o.mat==='cloth'){
+   const a=repeat((face===0?Z:X)*2.7),b=repeat((face===1?Z:Y)*2.7);
+   const fabric=texel(225+29*a,343+74*b);
+   grain*=.78+fabric[0]/870;
+  }
+  if(o.mat==='wood'){
+   const a=repeat((face===0?Z:X)*.76),b=repeat((face===1?Z:Y)*4);
+   const wood=texel(287+a*360,484+b*26);
+   grain*=.46+wood[0]/183+wood[1]/230;
+  }
+ }
+
   const castColor=light===1?[1.2,.92,.68]:light===2?[1.38,.98,.58]:[1.02,1,.97];
   for(let i=0;i<3;i++){
    const base=light===2?shade*[.43,.5,.69][i]:shade;

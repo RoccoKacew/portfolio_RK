@@ -46,8 +46,9 @@ else {
  lab.innerHTML=`<div class="actions">${['Oficina AM4','Gaming AM4','Gaming AM5'].map((s,i)=>action('p'+i,s)).join('')}${action('match','Ajustar compatibilidad',true)}${action('capture','Fijar como equipo A')}</div>
  <div class="workbench">
  <div class="chassis"><div class="row"><strong id="caseTitle"></strong><b id="liveTotal"></b></div>
- <div id="machine"></div><div id="slots"></div>
- <small>Vista ilustrativa · Tocá una pieza o su número para cambiarla.</small></div>
+ <div class="switcher"><button id="photoMode">Estudio</button><button id="techMode">Despiece</button></div>
+ <div id="machine"></div><div id="focusLabel" aria-live="polite"></div><div id="slots"></div>
+ <small>Imágenes de referencia por gabinete. En Despiece podés ver la configuración de cada pieza.</small></div>
  <div class="panel picker"><h3 id="currentPart"></h3><div id="choices"></div>
  <div id="ramCount">${options('units','Cantidad de módulos de RAM',['1 × 16 GB','2 × 16 GB'])}</div>
  <div id="checks"></div></div></div>
@@ -57,9 +58,16 @@ else {
 
  ${panel('Fuentes y alcance',`<p>Precios de referencia de FullH4rd Argentina consultados el 18/12/2026. Se tomó el primer importe publicado para cada producto. No son cotizaciones en vivo. Cada enlace abre el listado de origen.</p><small>Podés actualizar el precio unitario en la tabla. Las correcciones se conservan durante esta sesión de página. El equipo A se guarda localmente con sus importes originales.</small>
  <p>Chequeos de socket, generación de RAM, salida gráfica y <a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.nvidia.com/en-us/geforce/graphics-cards/compare/">potencia recomendada por NVIDIA ↗</a>. Verificá por separado BIOS, medidas, conectores, refrigeración, velocidad admitida y stock antes de comprar. No incluye armado, envío, periféricos ni licencia.</p>`)}</div></div>`;
- let active=0;
+ let active=0,technical=false;
  function paintPC(){
-  el('machine').innerHTML=tower(result,active,categories);
+  const spots=[[41,36],[30,17],[53,39],[39,68],[57,57],[27,85],[74,26]];
+  const preview=`<div class="product" style="--slide:${ids[6]*50}%">
+    ${spots.map(([x,y],i)=>`<button class="spot" data-slot="${i}" style="left:${x}%;top:${y}%" aria-label="Editar ${categories[i]} · ${result.parts[i][0]}" aria-pressed="${active===i}" title="${categories[i]}">${i+1}</button>`).join('')}
+    </div>`;
+  el('photoMode').setAttribute('aria-pressed',String(!technical));
+  el('techMode').setAttribute('aria-pressed',String(technical));
+  el('machine').innerHTML=technical?tower(result,active,categories):preview;
+  el('focusLabel').textContent=categories[active]+'  ·  '+(active===2?sticks+' × ':'')+result.parts[active][0];
   el('liveTotal').textContent=cash(result.total);
   el('caseTitle').textContent=result.parts[6][0];
   el('slots').innerHTML=categories.map((c,i)=>`<button data-slot="${i}" aria-pressed="${i===active}">${i+1} · ${c}</button>`).join('');
@@ -104,23 +112,25 @@ else {
  };
  lab.onchange=e=>{
   if(e.target.tagName!=='SELECT')return;
+  technical=true;
   if(e.target.id==='units')sticks=1+num('units');
   else {active=Number(e.target.id.slice(4));ids[active]=Number(e.target.value)}
   update();
  };
  lab.onclick=e=>{
+  if(['photoMode','techMode'].includes(e.target.id)){technical=e.target.id==='techMode';paintPC();return}
   const slot=e.target.closest('[data-slot]'),model=e.target.closest('[data-model]');
   if(slot){selectSlot(slot);return}
   if(model){
    if(!safeInputs())return;
-   ids[active]=+model.dataset.model;menus();update();
+   ids[active]=+model.dataset.model;technical=active!==6;menus();update();
    if(window.innerWidth<871)el('machine').scrollIntoView({block:'nearest'});
    return;
   }
   const id=e.target.id;
   if(!id||e.target.tagName!=='BUTTON')return;
   if(!['restore','p0','p1','p2'].includes(id)&&!safeInputs())return;
-  if(/^p\d$/.test(id)){ids=[...presets[+id[1]]];sticks=id==='p2'?2:1}
+  if(/^p\d$/.test(id)){technical=false;ids=[...presets[+id[1]]];sticks=id==='p2'?2:1}
   if(id==='match')ids=matchParts(ids);
   if(id==='capture'){other=result;stash('pc',other)}
   if(id==='restore')custom={};

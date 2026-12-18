@@ -111,8 +111,8 @@ function scene(items,wall,floor,light,angle,elevation=9){
    part(0,.22,0,.42,.44,.42,'#c59d74','round');part(0,.445,0,.38,.015,.38,metal,'round');
    part(0,.91,0,.045,1.1,.045,oak,'wood');
    for(let j=0;j<96;j++){
-    const a=j*2.4,r=.18+.15*Math.sin(j*1.67),y=.65+.009*j+.21*Math.sin(a*4);
-    part(r*Math.sin(a),y,r*Math.cos(a),.07+.22*Math.abs(Math.sin(a)),.045+.07*Math.abs(Math.cos(a)),.17,j%3?c:'#788944','',true)
+    const a=j*2.4,r=.16+.16*Math.sin(j*1.67),y=.65+.009*j+.21*Math.sin(a*4);
+    part(r*Math.sin(a),y,r*Math.cos(a),.06+.14*Math.abs(Math.sin(a)),.024+.06*Math.abs(Math.cos(a)),.14,j%3?c:'#788944','',true)
    }
   }
   if(t===6){part(0,.05,0,.37,.07,.37,metal);part(0,.78,0,.03,1.55,.03,metal);part(0,1.56,0,.46,.36,.46,c,'round');part(0,1.37,0,.31,.08,.31,'#ffdead','light',true)}
@@ -125,7 +125,10 @@ else {
  let items=spaces[0].map(a=>place(...a)),index=1,undo=[],timer,drag,cam,room=0;
  const slider=(id,label,a,b,v,step=1)=>`<label>${label}<input type="range" id="${id}" min="${a}" max="${b}" value="${v}" step="${step}"></label>`;
  lab.innerHTML=`<div class="split wide"><div class="stack">
- <div class="actions views">${action('front','Interior')}${action('iso','Axonométrica')}${action('plan','Planta')}</div>
+ <div class="lookbook" aria-label="Referencias de estilo">
+ ${['Living','Dormitorio','Estudio'].map((v,i)=>`<button id="look${i}" style="--slide:${50*i}%">${v}</button>`).join('')}
+ </div><div class="actions views">${action('inspire','Referencia')}${action('front','Interior')}${action('iso','Axonométrica')}${action('plan','Planta')}</div>
+ <div id="reference" hidden><span>Referencia de estilo</span><button id="return3d">Volver al modelo 3D ↗</button></div>
  <canvas id="room" width="960" height="624" aria-label="Habitación tridimensional"></canvas>
  <div class="row"><small id="status" role="status"></small><div class="actions">${action('hq','Render HD',true)}${action('png','Descargar PNG')}</div></div>
  <div id="collision"></div>
@@ -139,10 +142,21 @@ else {
   const {width,start,end}=e.data,pick=new Uint8Array(width*(end-start));
   const p=trace({...e.data,pick});postMessage({p,pick},[p.buffer,pick.buffer])
  }`],{type:'text/javascript'}));
- let hitMap,revision=0;
+ let hitMap,atlas,revision=0;
+ const samples=new Image();
+ samples.onload=()=>{
+  try{
+   const buf=document.createElement('canvas');buf.width=887;buf.height=592;
+   const context=buf.getContext('2d');
+   context.drawImage(samples,0,0);
+   atlas=context.getImageData(0,0,887,592).data;
+   if(!drag&&revision<3&&!canvas.hidden)draw();
+  }catch{/* A local file URL can have an opaque origin. Keep procedural materials. */}
+ };
+ samples.src='rooms.webp';
  function pass(width,quality){
   const height=Math.round(width*.65),pixels=new Uint8ClampedArray(width*height*4),ids=new Uint8Array(width*height);
-  const data={width,height,camera:cam,objects:scene(items,el('wall').value,num('floor'),num('light'),num('angle'),num('elevation')),quality,light:num('light')};
+  const data={width,height,atlas,camera:cam,objects:scene(items,el('wall').value,num('floor'),num('light'),num('angle'),num('elevation')),quality,light:num('light')};
   const token=++revision;
   workers.splice(0).forEach(w=>w.terminate());
   const count=quality===1?1:Math.min(6,navigator.hardwareConcurrency||3);
@@ -177,6 +191,8 @@ else {
 
  function draw(hd=false){
   clearTimeout(timer);timer=null;
+  referenceMode(false);
+  for(let i=0;i<3;i++)el('look'+i).setAttribute('aria-pressed',String(i===room));
   cam=cameraFor(num('angle'),num('elevation'),num('zoom'));
   for(const id of ['front','iso','plan'])el(id).setAttribute('aria-pressed',String(id===(num('elevation')>72?'plan':num('elevation')<20?'front':'iso')));
   el('status').textContent=hd?'Calculando luz HD…':'Actualizando escena…';
@@ -228,9 +244,22 @@ else {
   if(id==='x'||id==='z'){f[id]=num(id);fit(f)}
   clearTimeout(timer);timer=setTimeout(()=>draw(),60);
  };
+ function referenceMode(on){
+  el('reference').hidden=!on;canvas.hidden=on;
+  el('reference').style.setProperty('--slide',room*50+'%');
+  el('inspire').setAttribute('aria-pressed',String(on));
+  for(const id of ['hq','png','status'])el(id).hidden=on;
+ }
  lab.onclick=e=>{
   const id=e.target.id;
   if(e.target.tagName!=='BUTTON')return;
+  if(id==='inspire'||id==='return3d')return referenceMode(id==='inspire'&&el('reference').hidden);
+  if(id.startsWith('look')){
+   const ref=!el('reference').hidden;
+   if(room===+id.slice(-1))return referenceMode(!ref);
+   el('space').value=id.slice(-1);el('space').dispatchEvent(new Event('change',{bubbles:true}));
+   if(ref)referenceMode(true);return;
+  }
   if(id==='hq')return draw(true);
   if(id==='png'){const link=document.createElement('a');link.href=canvas.toDataURL();link.download='ambiente.png';link.click();return}
   if(id==='save'){el('message').textContent=stash('space',snapshot())?'Diseño guardado.':'No se pudo guardar.';return}
