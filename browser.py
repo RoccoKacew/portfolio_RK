@@ -1,41 +1,54 @@
-"""Run with Python, Playwright and Chromium installed."""
+"""Run against the local portfolio or pass the deployed URL as an argument."""
 from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-source = Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parent/'index.html'
-cases = [
-    ('stock', '86', 'A,5,30,6,2', '3'),
-    ('viajes', '6', 'Norte,Sur,12', '1'),
-    ('cobros', '118.500', '1,A,10,5,3', '5'),
-    ('rutas', '7', 'A,D,18', '18'),
-]
+url = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name('index.html').resolve().as_uri()
+
+
+def check(page, case):
+    page.goto(url + '#' + case)
+    stats = page.locator('#stats')
+    stats.wait_for()
+    initial = stats.inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    click = lambda action: page.locator(f'[data-action="{action}"]').last.click()
+    if case == 'stock':
+        click('preset:2')
+    elif case == 'viajes':
+        click('suggest')
+        click('move')
+        assert '26' in stats.inner_text()
+    elif case == 'cobros':
+        page.locator('[data-action^="pay:"]').first.click()
+        page.locator('#amount').fill('10.25')
+        page.get_by_text('Aplicar pago').click()
+    else:
+        click('toggle:1')
+        assert stats.locator('b').first.inner_text() == '53 ms'
+    assert stats.inner_text() != initial
+    click('base')
+    assert stats.inner_text() == initial
+    click('edit')
+    click('switch')
+    page.locator('#raw').fill('invalid')
+    click('save')
+    assert page.locator('#editError').inner_text()
+    click('close')
+    with page.expect_download() as download:
+        click('export')
+    assert download.value.path().stat().st_size > 10
+
+
 with sync_playwright() as tools:
-    browser = tools.chromium.launch(headless=True)
-    for width in (1280,390):
-        page = browser.new_page(viewport={'width':width,'height':870})
-        page.set_default_timeout(3000)
+    browser = tools.chromium.launch()
+    for width in (1280, 390):
+        tab = browser.new_page(viewport={'width': width, 'height': 880})
         errors = []
-        page.on('pageerror',lambda err: errors.append(str(err)))
-        page.goto(source.resolve().as_uri())
-        for key, initial, custom, expected in cases:
-            page.locator(f'a[href="#{key}"]').click()
-            page.wait_for_selector('a[aria-current=page][href="#'+key+'"]')
-            assert page.inner_text('#metric') == initial, (key,page.inner_text('#metric'))
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-            header = page.input_value('#input').splitlines()[0]
-            page.fill('#input',header+'\n'+custom)
-            page.click('[type=submit]')
-            assert page.inner_text('#metric') == expected
-            with page.expect_download() as download:
-                page.click('#download')
-            assert len(download.value.path().read_text(encoding='utf-8-sig').splitlines()) >= 2
-            page.fill('#input','error')
-            page.click('[type=submit]')
-            assert page.inner_text('#error') and page.is_hidden('#result')
-            page.click('#reset')
-            assert page.inner_text('#metric') == initial
+        tab.on('pageerror', lambda error: errors.append(str(error)))
+        for key in ('stock', 'viajes', 'cobros', 'rutas'):
+            check(tab, key)
+            print(width, key, 'OK')
         assert not errors, errors
-        page.close()
-        print(width,'OK')
+        tab.close()
     browser.close()

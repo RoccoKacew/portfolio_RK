@@ -119,4 +119,4 @@ function route(rows, from, to) {
     metric:distance.get(to),label:'ms de latencia mínima'};
 }
 
-if (typeof module !== 'undefined') module.exports = {parse,inventory,bikes,invoices,route};
+if (typeof module !== 'undefined') module.exports = {parse,inventory,bikes,invoices,route,number};
