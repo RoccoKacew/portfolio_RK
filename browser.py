@@ -69,7 +69,7 @@ def check_studio(page):
             assert 'Mayor conversión en A' in page.inner_text('#results')
         elif case == 'casa':
             page.click('#rotate')
-            page.wait_for_function("document.getElementById('room').width === 800", timeout=30000)
+            page.wait_for_function("document.getElementById('room').width === 960", timeout=30000)
             page.click('#undo')
         else:
             page.click('#start')

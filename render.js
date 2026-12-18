@@ -1,8 +1,8 @@
 'use strict';
 // CPU ray tracer. A median-split bounding volume hierarchy prunes primary and shadow rays.
-function trace({objects,camera,width,height,quality,light}){
- const pixels=new Uint8ClampedArray(width*height*4);
- const surfaces=new Uint16Array(width*height);
+function trace({objects,camera,width,height,quality,light,start=0,end=height,pick}){
+ const pixels=new Uint8ClampedArray(width*(end-start)*4);
+ const surfaces=new Uint16Array(width*(end-start));
  const minus=(a,b)=>a.map((v,i)=>v-b[i]);
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const unit=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
@@ -17,6 +17,11 @@ function trace({objects,camera,width,height,quality,light}){
  let serial=0;
  for(const o of objects){
   o.id=++serial;
+  if(o.mat==='cloth'||o.mat==='ceramic'||o.mat==='wood'||o.mat==='round'){
+   const radius=o.mat==='round'?Math.min(o.r[0],o.r[2]):Math.min(...o.r)*(o.mat==='cloth'?.74:.14);
+   o.bevel=radius>.006?radius:0;
+   o.core=o.r.map((v,i)=>i===1&&o.mat==='round'?v:Math.max(0,v-radius));
+  }
   o.lo=minus(o.center,o.r);
   o.hi=o.center.map((v,i)=>v+o.r[i]);
   o.rgb=[1,3,5].map(i=>parseInt(o.color.slice(i,i+2),16));
@@ -30,6 +35,12 @@ function trace({objects,camera,width,height,quality,light}){
    if(far<near||far<.0001)return Infinity;
   }
   return Math.max(0,near);
+ }
+ // Signed distance to a filleted box or a capped vertical cylinder.
+ function bevel(o,x,y,z){
+  const a=Math.abs(x-o.center[0])-o.core[0],b=Math.abs(y-o.center[1])-o.core[1],c=Math.abs(z-o.center[2])-o.core[2];
+  if(o.mat==='round')return Math.max(b,Math.sqrt(a*a+c*c)-o.bevel);
+  return Math.sqrt(Math.max(0,a)**2+Math.max(0,b)**2+Math.max(0,c)**2)-o.bevel;
  }
  function cast(p,d,limit=100,shadow=false){
   const inv=[1/(d[0]||1e-12),1/(d[1]||1e-12),1/(d[2]||1e-12)];
@@ -49,6 +60,16 @@ function trace({objects,camera,width,height,quality,light}){
      if(b*b<a*c)continue;
      t=(-b-Math.sqrt(b*b-a*c))/a;
     }
+    if(o.bevel&&!o.ball){
+     const len=Math.sqrt(dot(d,d));
+     let step=0;
+     for(;step<14&&t<dist;step++){
+      const gap=bevel(o,p[0]+t*d[0],p[1]+t*d[1],p[2]+t*d[2]);
+      if(gap<.00018)break;
+      t+=gap/len;
+     }
+     if(step===14)continue;
+    }
     if(t>.0001&&t<dist){hit=o;dist=t;if(shadow)return}
    }
   };
@@ -58,11 +79,11 @@ function trace({objects,camera,width,height,quality,light}){
  let seed=653;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const {eye,front,right,up,zoom}=camera;
- const sun=light===2?[1.65,2.55,.6]:[-2,2.75,-1.35];
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+ const sun=light===2?[1.65,2.55,.6]:[-2.35,2.42,-.85];
+ for(let y=start;y<end;y++)for(let x=0;x<width;x++){
   const u=(x+.5-width/2)/height/zoom,v=(height/2-y-.5)/height/zoom;
   const dir=[0,1,2].map(i=>front[i]+right[i]*u+up[i]*v);
-  const {hit:o,dist}=cast(eye,dir),k=4*(x+y*width);
+  const {hit:o,dist}=cast(eye,dir),k=4*(x+(y-start)*width);
   pixels[k+3]=255;
   if(!o){
    const c=light===2?35:232-15*y/height;
@@ -73,7 +94,12 @@ function trace({objects,camera,width,height,quality,light}){
   const axis=Math.abs(rel[0])>Math.abs(rel[1])?0:1;
   const face=Math.abs(rel[axis])>Math.abs(rel[2])?axis:2;
   surfaces[k/4]=o.id*4+(o.ball?3:face);
-  const n=o.ball?unit(rel.map((q,i)=>q/o.r[i])):[0,1,2].map(i=>i===face?Math.sign(rel[i]):0);
+  let n=o.ball?unit(rel.map((q,i)=>q/o.r[i])):[0,1,2].map(i=>i===face?Math.sign(rel[i]):0);
+  if(o.bevel&&!o.ball){
+   const [a,b,c]=point,H=.00012;
+   n=unit([bevel(o,a+H,b,c)-bevel(o,a-H,b,c),bevel(o,a,b+H,c)-bevel(o,a,b-H,c),bevel(o,a,b,c+H)-bevel(o,a,b,c-H)]);
+  }
+  if(pick)pick[k/4]=o.owner;
   const p=point.map((q,i)=>q+n[i]*.0006);
   let diffuse=0,ambient=0;
   for(let j=0;j<quality;j++){
@@ -88,7 +114,7 @@ function trace({objects,camera,width,height,quality,light}){
    }else ambient+=.78;
   }
   const [X,Y,Z]=p;
-  let shade=.37+.18*n[1]+.32*ambient/quality;
+  let shade=.35+.12*n[1]+.31*ambient/quality+.055*n[2]-.045*n[0];
   const direct=diffuse/quality;
   let grain=1;
   if(o.mat==='wood'||o.mat==='floor'){
@@ -99,17 +125,40 @@ function trace({objects,camera,width,height,quality,light}){
   }
   if(o.mat==='cloth')grain=.945+rand()*.1;
   if(o.mat==='tile'&&(Math.abs(X%.55)<.008||Math.abs(Z%.55)<.008))grain=.69;
+  let rgb=o.rgb;
+  if(o.mat==='sky'){
+   const tree=Math.sin(X*14+Y*5)+Math.sin(X*31-Y*23)*.45+Math.sin(X*74+Y*71)*.22;
+   rgb=light===2?[32,49,72]:Y<1.24+.19*tree?[147+tree*19,171+tree*18,124+tree*18]:[212,228,238];
+  }
+  if(o.mat==='art'){
+   const a=rel[0],b=rel[1];
+   if((a-.32)**2+(b-.41)**2<.107)rgb=[184,83,45];
+   if(b<-.11+.32*Math.cos(2.7*a+1.9))rgb=[190,148,107];
+   if(b<-.35+.24*Math.sin(3*a-.5))rgb=[81,97,80];
+   if(b<-.76+.22*Math.cos(3*a-.7))rgb=[47,50,43];
+   grain=.94+rand()*.12;
+  }
+  if(o.mat==='rug'){
+   const a=Math.abs(rel[0]),b=Math.abs(rel[2]),edge=Math.min(1-a,1-b);
+   grain=(edge<.055||Math.abs(edge-.09)<.009?.68:1)*(.84+.21*rand()+.06*Math.sin(X*220));
+   if(Math.abs(Math.sin(5*X+7*Z)*Math.sin(5*X-7*Z))<.08)grain*=.83;
+  }
+  if(o.mat==='slats')grain=.51+.47*Math.min(1,Math.abs(Math.sin(X*60))*2);
+  if(o.mat==='drape')grain=.88+.13*Math.cos(X*74);
+  const streak=X-Y*1.3-Z*.56;
+  const beam=light===2?0:Math.min(1,Math.max(0,(1.05-Math.abs(streak-.48))*9))*Math.min(1,Math.abs(streak-.42)*14);
+  shade+=beam*(.12+.14*Math.max(0,n[1]))+.06*Math.max(0,1-X*.6);
   const castColor=light===1?[1.2,.92,.68]:light===2?[1.38,.98,.58]:[1.02,1,.97];
   for(let i=0;i<3;i++){
    const base=light===2?shade*[.43,.5,.69][i]:shade;
-   const intensity=o.mat==='light'?1.17:base+direct*(light===2?.82:.48)*castColor[i];
-   pixels[k+i]=o.rgb[i]*grain*intensity;
+   const intensity=o.mat==='light'||o.mat==='sky'?1.17:base+direct*(light===2?.94:.36)*castColor[i]+(light===1?.19*beam*[1,.4,.04][i]:0);
+   pixels[k+i]=rgb[i]*grain*intensity;
   }
  }
  // Edge-aware smoothing: never blend across different surfaces.
  if(quality>1){
   const copy=pixels.slice();
-  for(let y=2;y<height-2;y++)for(let x=2;x<width-2;x++){
+  for(let y=2;y<end-start-2;y++)for(let x=2;x<width-2;x++){
    const i=y*width+x;
    if(!surfaces[i])continue;
    let r=0,g=0,b=0,n=0;
@@ -119,9 +168,9 @@ function trace({objects,camera,width,height,quality,light}){
     const w=(3-Math.abs(v))*(3-Math.abs(u));
     r+=w*copy[j*4];g+=w*copy[j*4+1];b+=w*copy[j*4+2];n+=w;
    }
-   pixels[4*i]=.85*r/n+.15*copy[4*i];
-   pixels[4*i+1]=.85*g/n+.15*copy[4*i+1];
-   pixels[4*i+2]=.85*b/n+.15*copy[4*i+2];
+   pixels[4*i]=.96*r/n+.04*copy[4*i];
+   pixels[4*i+1]=.96*g/n+.04*copy[4*i+1];
+   pixels[4*i+2]=.96*b/n+.04*copy[4*i+2];
   }
  }
  return pixels;

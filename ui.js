@@ -64,10 +64,10 @@ function home(){
  app.innerHTML=`<section class="hero hero3"><div><div class="eyebrow">Rocco Kacew &nbsp; / &nbsp; Tecnología Digital · UTDT</div><h1>Software para probar.</h1>
  <p>Once proyectos interactivos de programación, datos y diseño. Editá un escenario, armá tu equipo o jugá una partida desde el navegador.</p>
  <div class="actions"><a class="launch" href="casa.html">Explorar el estudio 3D ↗</a><a class="code" href="https://github.com/RoccoKacew/portfolio_RK">Ver código →</a></div></div>
- <a href="casa.html" class="showcase"><img src="living.jpg" alt="Sala renderizada con el motor de trazado de rayos del portfolio"><span>01 / ESTUDIO DE INTERIORES</span></a></section>
+ <a href="casa.html" class="showcase"><img src="living.jpg?v=42" alt="Sala renderizada con el motor de trazado de rayos del portfolio"><span>01 / ESTUDIO DE INTERIORES</span></a></section>
  <div class="row filter"><div class="actions">${filters.map((s,i)=>`<button data-filter="${s}" aria-pressed="${!i}">${s}</button>`).join('')}</div><small id="count">11 proyectos</small></div>
  <div class="cards gallery">${Object.entries(all).map(([id,[cat,title,q,tags,color,tint]],i)=>`<a class="card" data-category="${cat}" style="--accent:${color};--tint:${tint}" href="${cases[id]?'#'+id:id+'.html'}">
- ${cases[id]?illustration(id):id==='casa'?'<img class="roomart" src="living.jpg" alt="">':`<div class="art"><svg viewBox="0 0 480 184" aria-hidden="true" fill="currentColor">${labArt[id]}</svg></div>`}
+ ${cases[id]?illustration(id):id==='casa'?'<img class="roomart" src="living.jpg?v=42" alt="">':`<div class="art"><svg viewBox="0 0 480 184" aria-hidden="true" fill="currentColor">${labArt[id]}</svg></div>`}
  <div class="cardbody"><div class="eyebrow">${String(i+1).padStart(2,'0')} · ${cat}</div>
  <div class="row"><h2>${title}</h2><span class="arrow">↗</span></div><p>${q}</p>
  <div class="tags">${tags.split(' · ').map(t=>`<span>${t}</span>`).join('')}</div></div></a>`).join('')}</div>`;

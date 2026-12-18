@@ -1,0 +1,45 @@
+body{background:#f5f6f8}
+.strip{margin:8px 0}
+.intro{margin:10px 0 16px}
+.intro p{margin:6px 0;max-width:none;font-size:15px}
+#lab{gap:12px}
+#lab .actions{margin:3px 0}
+.workbench{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(355px,1fr);gap:18px;align-items:start}
+.chassis{background:radial-gradient(ellipse at 46% 42%,#243955,#091322 73%);color:#e7f2ff;padding:20px;border-radius:18px}
+.chassis .row{justify-content:space-between}
+#liveTotal{color:#81efde;font-size:22px;letter-spacing:-.7px}
+#machine svg{display:block;width:100%;max-height:460px}
+#machine [data-slot]{cursor:pointer;outline:none;color:#0f2438}
+.hit{fill:transparent;stroke:#c9e4ff;stroke-opacity:.19;stroke-width:1.5}
+.pin circle{fill:#dceaf9;stroke:#122336;stroke-width:1.5}
+#machine g:is([aria-pressed=true],:hover,:focus-visible) .hit{stroke:#5cffda;stroke-width:3;stroke-opacity:1;fill:#63ffe417}
+#machine g:is([aria-pressed=true],:hover,:focus-visible) .pin circle{fill:#5cffda}
+.rotor{transform-box:fill-box;transform-origin:center;animation:spin 9s infinite linear}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rotor{animation:none}}
+#slots{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#slots button{font-size:12px;background:#17273b;color:#d5e4f2;border-color:#34465c;padding:7px 10px}
+#slots button:is(:hover,[aria-pressed=true]){background:#78f6dc;color:#091727}
+#lab .chassis small{color:#b9c9d9;text-align:center;margin:12px auto 0}
+#choices{display:grid;gap:6px}
+#choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;background:#fff;color:#142237}
+#choices button:is(:hover,[aria-pressed=true]){background:#e1f8f1;border-color:#188774;color:#11564a}
+#choices small{margin:2px 0 0;font-weight:400;font-size:12px}
+#checks{margin-top:13px;font-size:14px}
+body:has(#room){background:#f7f5f0;--ink:#322c26;--muted:#72685e}
+body:has(#room) h1{font:normal clamp(34px,4vw,56px)/1.1 Georgia,serif;letter-spacing:-1.7px}
+#lab .views{gap:5px}
+#lab .views button{border-radius:30px;background:#fffdf9}
+#lab .views button:is(:hover,[aria-pressed=true]){color:white;background:#5f4837}
+#lab #room{background:#e6ddce url(living.jpg?v=42) center/cover;cursor:grab;aspect-ratio:20/13;box-shadow:0 12px 30px #52331215}
+#room:active{cursor:grabbing}
+@media(max-width:870px){
+.workbench{grid-template-columns:minmax(0,1fr);gap:12px}
+.chassis{padding:12px}
+#slots button{padding:6px;font-size:12px}
+#lab .views button{font-size:12px;padding:8px}
+#lab .actions button{flex:auto}
+#lab .wide>.stack:first-child{gap:10px}
+#lab .wide>.stack:last-child{display:contents}
+#lab .wide>.panel:last-child{grid-row:2}
+}

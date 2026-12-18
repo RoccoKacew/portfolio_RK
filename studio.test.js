@@ -138,3 +138,29 @@ test('Los HTML apuntan a recursos locales existentes y sus scripts compilan junt
   new vm.Script(scripts.join('\n'));
  }
 });
+
+test('Corte del gabinete: las 27 opciones se reflejan en sus siete zonas',()=>{
+ const tower=require('./tower');
+ const labels=['CPU','Mother','RAM','GPU','SSD','PSU','Case'];
+ for(const [i,list] of pc.catalog.entries())for(const [j,part] of list.entries()){
+  const ids=[...pc.presets[1]];ids[i]=j;
+  const svg=tower(pc.build(ids),i,labels);
+  assert.equal(svg.match(/data-slot=/g).length,7);
+  assert.equal(svg.match(/aria-pressed="true"/g).length,1);
+  assert.ok(svg.includes('Editar '+labels[i]+' · '+part[0]+'" aria-pressed="true"'));
+  assert.ok(!/undefined|NaN/.test(svg));
+ }
+ const one=tower(pc.build(pc.presets[0]),2,labels);
+ assert.match(one,/Instalar placa/);
+ assert.notEqual(one,tower(pc.build(pc.presets[0],{},2),2,labels));
+});
+test('La selección por píxel coincide entre el render completo y por bandas',()=>{
+ const width=180,height=117,pick=new Uint8Array(width*height);
+ const data={width,height,quality:1,camera:room.cameraFor(-9,9,1.43),light:0,
+ objects:room.scene(room.spaces[0].map(args=>room.place(...args)),'#eee8dc',0,0,-9)};
+ trace({...data,pick});
+ assert.ok(pick.includes(2)&&pick.includes(3));
+ const section=new Uint8Array(width*50);
+ trace({...data,start:40,end:90,pick:section});
+ assert.deepEqual(section,pick.slice(width*40,width*90));
+});

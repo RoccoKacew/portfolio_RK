@@ -43,17 +43,51 @@ function matchParts(ids){
 if(typeof module!=='undefined')module.exports={build,matchParts,presets,catalog};
 else {
  let ids=[...presets[1]],custom={},sticks=1,other=read('pc',null),result;
- lab.innerHTML=`<div id="info"></div><div class="actions">${['Oficina AM4','Gaming AM4','Gaming AM5'].map((s,i)=>action('p'+i,s)).join('')}${action('match','Ajustar compatibilidad',true)}${action('capture','Fijar como equipo A')}</div>
- <div class="split"><div class="stack">${panel('Configuración B',`${field('budget','Presupuesto total (ARS)',2400000,1)}<div id="parts"></div>${options('units','Cantidad de módulos de RAM',['1 × 16 GB','2 × 16 GB'])}`)}</div>
- <div class="stack"><div id="checks"></div><div id="bill"></div><div id="compare"></div>
+ lab.innerHTML=`<div class="actions">${['Oficina AM4','Gaming AM4','Gaming AM5'].map((s,i)=>action('p'+i,s)).join('')}${action('match','Ajustar compatibilidad',true)}${action('capture','Fijar como equipo A')}</div>
+ <div class="workbench">
+ <div class="chassis"><div class="row"><strong id="caseTitle"></strong><b id="liveTotal"></b></div>
+ <div id="machine"></div><div id="slots"></div>
+ <small>Vista ilustrativa · Tocá una pieza o su número para cambiarla.</small></div>
+ <div class="panel picker"><h3 id="currentPart"></h3><div id="choices"></div>
+ <div id="ramCount">${options('units','Cantidad de módulos de RAM',['1 × 16 GB','2 × 16 GB'])}</div>
+ <div id="checks"></div></div></div>
+ <div id="info"></div>
+ <div class="split"><div class="stack">${panel('Configuración B',`${field('budget','Presupuesto total (ARS)',2400000,1)}<div id="parts"></div>`)}</div>
+ <div class="stack"><div id="bill"></div><div id="compare"></div>
+
  ${panel('Fuentes y alcance',`<p>Precios de referencia de FullH4rd Argentina consultados el 18/12/2026. Se tomó el primer importe publicado para cada producto. No son cotizaciones en vivo. Cada enlace abre el listado de origen.</p><small>Podés actualizar el precio unitario en la tabla. Las correcciones se conservan durante esta sesión de página. El equipo A se guarda localmente con sus importes originales.</small>
  <p>Chequeos de socket, generación de RAM, salida gráfica y <a style="text-decoration:underline" target="_blank" rel="noopener" href="https://www.nvidia.com/en-us/geforce/graphics-cards/compare/">potencia recomendada por NVIDIA ↗</a>. Verificá por separado BIOS, medidas, conectores, refrigeración, velocidad admitida y stock antes de comprar. No incluye armado, envío, periféricos ni licencia.</p>`)}</div></div>`;
+ let active=0;
+ function paintPC(){
+  el('machine').innerHTML=tower(result,active,categories);
+  el('liveTotal').textContent=cash(result.total);
+  el('caseTitle').textContent=result.parts[6][0];
+  el('slots').innerHTML=categories.map((c,i)=>`<button data-slot="${i}" aria-pressed="${i===active}">${i+1} · ${c}</button>`).join('');
+  el('currentPart').textContent=(active+1)+' / '+categories[active];
+  el('ramCount').hidden=active!==2;
+  el('choices').innerHTML=catalog[active].map(([name,price,,detail],i)=>{
+   const amount=(custom[active+'-'+i]??price)*(active===2?sticks:1);
+   return `<button data-model="${i}" aria-pressed="${i===ids[active]}"><span>${name}<small>${detail}</small></span><b>${cash(amount)}</b></button>`;
+  }).join('');
+ }
+ function selectSlot(node){
+  active=+node.dataset.slot;paintPC();
+  if(window.innerWidth<871)el('currentPart').scrollIntoView({block:'nearest'});
+ }
+ lab.onkeydown=e=>{
+  const node=e.target.closest('g[data-slot]');
+  if(node&&['Enter',' '].includes(e.key)){
+   e.preventDefault();selectSlot(node);el('machine').querySelector(`[data-slot="${active}"]`).focus();
+  }
+ };
+
  function menus(){
-  el('parts').innerHTML=catalog.map((group,i)=>options('part'+i,categories[i],group.map(x=>x[0]+' · '+cash(x[1])),ids[i])).join('');
+  el('parts').innerHTML=catalog.map((group,i)=>options('part'+i,categories[i],group.map((x,j)=>x[0]+' · '+cash(custom[i+'-'+j]??x[1])),ids[i])).join('');
   el('units').value=sticks-1;
  }
  function update(rebuild=true){
   result=build(ids,custom,sticks);
+  paintPC();
   const {parts,prices,issues,total}=result,delta=num('budget')-total;
   el('info').innerHTML=kpis([['Total B',cash(total),'Pesos argentinos'],['Presupuesto',cash(Math.abs(delta)),delta<0?'Por encima del tope':'Disponible'],['Memoria',sticks*16+' GB','DDR'+parts[2][4]],['Plataforma','AM'+parts[0][4],parts[5][4]+' W de fuente']]);
   el('checks').innerHTML=`<div class="callout ${issues.length?'warn':''}">${issues.join('<br>')||'Sin conflictos en los cuatro chequeos básicos.'}${delta<0?'<br>Superaste tu presupuesto.':''}</div>`;
@@ -65,15 +99,24 @@ else {
   if(e.target.tagName==='SELECT')return;
   if(!safeInputs())return;
   if(e.target.id.startsWith('cost')){let i=+e.target.id.slice(4);custom[i+'-'+ids[i]]=Number(e.target.value)}
+  if(e.target.id.startsWith('cost'))menus();
   update(false);
  };
  lab.onchange=e=>{
   if(e.target.tagName!=='SELECT')return;
   if(e.target.id==='units')sticks=1+num('units');
-  else ids[Number(e.target.id.slice(4))]=Number(e.target.value);
+  else {active=Number(e.target.id.slice(4));ids[active]=Number(e.target.value)}
   update();
  };
  lab.onclick=e=>{
+  const slot=e.target.closest('[data-slot]'),model=e.target.closest('[data-model]');
+  if(slot){selectSlot(slot);return}
+  if(model){
+   if(!safeInputs())return;
+   ids[active]=+model.dataset.model;menus();update();
+   if(window.innerWidth<871)el('machine').scrollIntoView({block:'nearest'});
+   return;
+  }
   const id=e.target.id;
   if(!id||e.target.tagName!=='BUTTON')return;
   if(!['restore','p0','p1','p2'].includes(id)&&!safeInputs())return;
