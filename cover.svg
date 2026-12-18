@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 268" width="1120" height="268" role="img" aria-label="Rocco Kacew · Simuladores de decisiones">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 268" width="1120" height="268" role="img" aria-label="Rocco Kacew · Software interactivo">
 <rect width="1120" height="268" fill="#101f36" rx="20"/>
 <g font-family="Arial,Helvetica,sans-serif" fill="white">
 <text x="51" y="65" font-size="18" font-weight="700" letter-spacing="4" fill="#71e4ce">ROCCO KACEW</text>
-<text x="48" y="137" font-size="48" letter-spacing="-1.6" font-weight="700">Simuladores de decisiones</text>
-<text x="51" y="193" font-size="21" fill="#c6d9f1">Operaciones  /  Movilidad  /  Finanzas  /  Redes</text>
+<text x="48" y="137" font-size="48" letter-spacing="-1.6" font-weight="700">Software interactivo</text>
+<text x="51" y="193" font-size="21" fill="#c6d9f1">Datos  /  Diseño 3D  /  Negocios  /  Juegos</text>
 </g>
 <path stroke="#334760" stroke-width="2" fill="none" d="M719 0V268 M794 0V268 M869 0V268 M944 0V268 M1019 0V268 M680 56H1120 M680 134H1120 M680 212H1120"/>
 <path fill="none" stroke="#7898c1" stroke-width="3" d="M719 212L794 56 869 134 944 56 1019 134 1120 56M794 134L869 212 944 134 1019 212 1120 134"/>

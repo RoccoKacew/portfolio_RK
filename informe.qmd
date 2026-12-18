@@ -1,0 +1,31 @@
+---
+title: "Conversión en dos variantes"
+lang: es
+format: html
+params:
+  archivo: "experimento.csv"
+  confianza: 0.95
+---
+
+## Diseño
+
+Dos grupos independientes con una observación binaria por usuario. Los datos de ejemplo son sintéticos. Para repetir el análisis, reemplazá el CSV por el que exporta el simulador.
+
+```{r}
+d <- read.csv(params$archivo, fileEncoding="UTF-8-BOM")
+stopifnot(nrow(d)==2, all(d$grupo==c("A","B")), all(d$usuarios>0),
+          all(d$compras>=10), all(d$usuarios-d$compras>=10),
+          all(d$usuarios %% 1==0), all(d$compras %% 1==0))
+p <- d$compras/d$usuarios
+delta <- p[2]-p[1]
+pool <- sum(d$compras)/sum(d$usuarios)
+z <- delta/sqrt(pool*(1-pool)*sum(1/d$usuarios))
+error <- qnorm((1+params$confianza)/2)*sqrt(sum(p*(1-p)/d$usuarios))
+print(data.frame(d, tasa=p))
+print(c(diferencia=delta, inferior=delta-error, superior=delta+error,
+        valor_p=2*pnorm(-abs(z))))
+barplot(100*p, names.arg=d$grupo, col=c("#18364c","#128372"),
+        ylab="Conversión (%)", main="Compras por cada 100 usuarios")
+```
+
+El contraste bilateral usa una tasa conjunta bajo la hipótesis nula. El intervalo de Wald usa tasas separadas. Una diferencia estadística no garantiza rentabilidad.

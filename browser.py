@@ -40,6 +40,45 @@ def check(page, case):
     assert download.value.path().stat().st_size > 10
 
 
+def check_studio(page):
+    from urllib.parse import urljoin
+    page.goto(url)
+    page.locator('.gallery').wait_for()
+    assert page.locator('.gallery a').count() == 11
+    page.get_by_role('button', name='Juegos').click()
+    assert page.locator('.gallery a:visible').count() == 2
+    for case in ('precios','equipo','codec','experimento','casa','marea','bastion'):
+        page.goto(urljoin(url, case+'.html'))
+        page.locator('#lab > div').first.wait_for()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), case
+        if case == 'precios':
+            page.fill('#fee','90')
+            assert page.locator('#save').is_disabled()
+            page.click('#reset')
+            page.click('#save')
+            assert page.locator('[data-open]').count()
+        elif case == 'equipo':
+            page.click('#capture')
+            page.click('#p2')
+            assert page.locator('#compare table').is_visible()
+        elif case == 'codec':
+            page.click('#sample')
+            assert 'correcta' in page.inner_text('#status')
+        elif case == 'experimento':
+            page.click('#reverse')
+            assert 'Mayor conversión en A' in page.inner_text('#results')
+        elif case == 'casa':
+            page.click('#rotate')
+            page.wait_for_function("document.getElementById('room').width === 800", timeout=30000)
+            page.click('#undo')
+        else:
+            page.click('#start')
+            page.click('#screen')
+            page.click('#pause')
+            assert 'En pausa' in page.inner_text('#caption')
+        print(case, 'OK')
+
+
 with sync_playwright() as tools:
     browser = tools.chromium.launch()
     for width in (1280, 390):
@@ -49,6 +88,7 @@ with sync_playwright() as tools:
         for key in ('stock', 'viajes', 'cobros', 'rutas'):
             check(tab, key)
             print(width, key, 'OK')
+        check_studio(tab)
         assert not errors, errors
         tab.close()
     browser.close()

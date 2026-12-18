@@ -37,16 +37,48 @@ function illustration(id) {
   return `<div class="art"><svg viewBox="0 0 480 184" aria-hidden="true" fill="currentColor">${ticks}${plot}</svg></div>`;
 }
 
-function home() {
-  document.title='Rocco Kacew · Portfolio';
-  app.style.cssText='';
-  app.innerHTML=`<div class="hero"><div class="eyebrow">Tecnología Digital · Buenos Aires</div>
-    <h1>Simuladores de decisiones</h1>
-    <p>Cuatro herramientas para explorar datos, poner a prueba supuestos y comparar resultados. Podés empezar con los ejemplos o cargar tus propios datos.</p></div>
-    <div class="cards">${Object.entries(cases).map(([id,c])=>`<a class="card" style="--accent:${c.color};--tint:${c.light}" href="#${id}">
-    ${illustration(id)}<div class="cardbody"><div class="eyebrow">${c.sector}</div>
-    <div class="row"><h2>${c.title}</h2><span class="arrow">↗</span></div><p>${c.question}</p>
-    <div class="tags">${c.tags.map(tag=>`<span>${tag}</span>`).join('')}</div></div></a>`).join('')}</div>`;
+const additions={
+ casa:['Diseño 3D','Estudio de interiores','Amueblá un ambiente, cambiá los materiales y renderizá la escena con luz de día o de noche.','Trazado de rayos · Web Workers · PNG','#775337','#f2e4ce'],
+ precios:['Negocios','Calculadora de precios','Combiná descuentos y comisiones sin perder de vista tu margen. Compará precios según el volumen de venta.','Costos · Punto de equilibrio · CSV','#076553','#d6f4e6'],
+ equipo:['Hardware','Armador de PC','Compará dos configuraciones pieza por pieza con precios argentinos y cuatro controles de compatibilidad.','Presupuesto · AM4 y AM5 · ARS','#4336a1','#e8e6ff'],
+ marea:['Juegos','Marea de cobre','Pilotá una patrullera, rescatá tripulaciones y elegí mejoras entre cinco oleadas de combate naval.','Acción · Supervivencia · Canvas','#036580','#d5f3fd'],
+ bastion:['Juegos','Bastión polar','Defendé un núcleo industrial con cinco tipos de torres. Redistribuí energía antes de que avancen los drones.','Estrategia · Gestión de energía · Canvas','#864020','#ffe9d0'],
+ experimento:['Datos','Laboratorio A/B','Compará dos tasas de conversión y estimá cuántos usuarios necesitás para detectar una mejora.','Inferencia · Python y SQL · Excel','#23457e','#deecff'],
+ codec:['Sistemas','Compresor Huffman','Convertí texto o archivos en códigos binarios, inspeccioná el diccionario y recuperá el original.','Compresión · C++ · Entropía','#6b4588','#efe5ff']
+};
+const labArt={
+ precios:`<g fill="#80c8ad">${[55,82,64,97,115,135,106,143].map((n,i)=>`<rect x="${70+i*44}" y="${165-n}" width="29" height="${n}" rx="5"/>`).join('')}</g><path d="M64 134 L127 103 176 118 224 72 264 84 310 60 362 65 408 24" stroke="#075a43" stroke-width="6" fill="none"/><circle cx="408" cy="24" r="10"/>`,
+ equipo:`<rect x="82" y="12" width="317" height="161" rx="11" fill="#252554"/><rect x="96" y="24" width="193" height="137" fill="#414186" rx="4"/><path d="M110 92H268M110 115H268M110 139H268" stroke="#aaaaf8" stroke-width="12"/><rect x="118" y="32" width="63" height="46" rx="5" fill="#afa8ff"/>${[55,130].map(y=>`<circle cx="341" cy="${y}" r="32" fill="#171a3a" stroke="#8e93fc" stroke-width="5"/>${Array.from({length:8},(_,i)=>`<ellipse cx="341" cy="${y-14}" rx="7" ry="13" transform="rotate(${i*45} 341 ${y})" fill="#868ae0"/>`).join('')}<circle cx="341" cy="${y}" r="7" fill="white"/>`).join('')}`,
+ marea:`<rect width="480" height="184" rx="12" fill="#12576c"/>${[[85,47,26],[376,142,45],[416,18,20]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="#72d4c4" stroke-width="10" fill="#efd285"/><circle cx="${x}" cy="${y}" r="${r*.76}" fill="#40886c"/>`).join('')}<g transform="rotate(-23 234 102)"><path d="M185 79L26 47 70 104 35 155 185 126Z" fill="#5ec1cd" opacity=".4"/><path d="M180 78H265L297 101 265 127H180Z" fill="#f7f2d7"/><rect x="193" y="87" width="52" height="30" rx="8" fill="#228da6"/><circle cx="254" cy="101" r="10" fill="#facb63"/><path d="M254 101H279" stroke="#153649" stroke-width="6"/><circle cx="338" cy="101" r="6" fill="white"/></g>`,
+ bastion:`<rect width="480" height="184" rx="12" fill="#12273b"/>${Array.from({length:10},(_,i)=>`<rect x="${17+(i%5)*90}" y="${9+Math.floor(i/5)*86}" width="81" height="78" rx="9" fill="#223f57"/>`).join('')}${[[57,47],[148,134],[238,47]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="26" stroke="#62e0cd" stroke-width="4" fill="#13293e"/><path d="M${x} ${y}h34" stroke="#62e0cd" stroke-width="12"/><circle cx="${x}" cy="${y}" r="14" fill="#62e0cd"/>`).join('')}<path d="M380 50l32 -25 24 26 -24 22ZM291 134l32 -25 24 26 -24 22Z" fill="#ff8869"/>`,
+ experimento:`<path d="M25 159H460" stroke="#89a7d8" stroke-width="2"/><path d="M25 158C112 158 110 30 175 30S228 158 348 158" fill="#2764bf" fill-opacity=".55" stroke="#235bab" stroke-width="3"/><path d="M89 158C227 158 219 15 296 15S361 158 456 158" fill="#23ac9e" fill-opacity=".58" stroke="#148577" stroke-width="3"/>`,
+ codec:`<path d="M240 28L151 85 86 148M151 85L210 148M240 28L333 85 281 148M333 85L403 148" fill="none" stroke="currentColor" stroke-width="4"/>${[[240,28],[151,85],[333,85],[86,148],[210,148],[281,148],[403,148]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="22"/><text x="${x}" y="${y+6}" font-family="monospace" font-size="18" fill="white" text-anchor="middle">${[24,10,14,'00','01','10','11'][i]}</text>`).join('')}`
+};
+function home(){
+ document.title='Rocco Kacew · Portfolio';
+ app.style.cssText='';
+ const group={stock:'Negocios',viajes:'Datos',cobros:'Negocios',rutas:'Sistemas'};
+ const all={...additions};
+ for(const [id,c] of Object.entries(cases))all[id]=[group[id],c.title,c.question,c.tags.join(' · '),c.color,c.light];
+ const filters=['Todos',...new Set(Object.values(all).map(v=>v[0]))];
+ app.innerHTML=`<section class="hero hero3"><div><div class="eyebrow">Rocco Kacew &nbsp; / &nbsp; Tecnología Digital · UTDT</div><h1>Software para probar.</h1>
+ <p>Once proyectos interactivos de programación, datos y diseño. Editá un escenario, armá tu equipo o jugá una partida desde el navegador.</p>
+ <div class="actions"><a class="launch" href="casa.html">Explorar el estudio 3D ↗</a><a class="code" href="https://github.com/RoccoKacew/portfolio_RK">Ver código →</a></div></div>
+ <a href="casa.html" class="showcase"><img src="living.jpg" alt="Sala renderizada con el motor de trazado de rayos del portfolio"><span>01 / ESTUDIO DE INTERIORES</span></a></section>
+ <div class="row filter"><div class="actions">${filters.map((s,i)=>`<button data-filter="${s}" aria-pressed="${!i}">${s}</button>`).join('')}</div><small id="count">11 proyectos</small></div>
+ <div class="cards gallery">${Object.entries(all).map(([id,[cat,title,q,tags,color,tint]],i)=>`<a class="card" data-category="${cat}" style="--accent:${color};--tint:${tint}" href="${cases[id]?'#'+id:id+'.html'}">
+ ${cases[id]?illustration(id):id==='casa'?'<img class="roomart" src="living.jpg" alt="">':`<div class="art"><svg viewBox="0 0 480 184" aria-hidden="true" fill="currentColor">${labArt[id]}</svg></div>`}
+ <div class="cardbody"><div class="eyebrow">${String(i+1).padStart(2,'0')} · ${cat}</div>
+ <div class="row"><h2>${title}</h2><span class="arrow">↗</span></div><p>${q}</p>
+ <div class="tags">${tags.split(' · ').map(t=>`<span>${t}</span>`).join('')}</div></div></a>`).join('')}</div>`;
+ window.scrollTo(0,0);
+}
+function filterHome(category){
+ const cards=document.querySelectorAll('[data-category]');
+ let n=0;
+ for(const c of cards){c.hidden=category!=='Todos'&&c.dataset.category!==category;if(!c.hidden)n++}
+ for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',b.dataset.filter===category);
+ $('#count').textContent=n+(n===1?' proyecto':' proyectos');
 }
 
 function fresh(rows=spec.rows) {
@@ -387,6 +419,7 @@ app.onkeydown=event=>{
   }
 };
 app.onclick=event=>{
+  if(event.target.dataset?.filter)return filterHome(event.target.dataset.filter);
   const action=event.target.closest('[data-action]')?.dataset.action;
   if(!action) return;
   const [op,index]=action.split(':');

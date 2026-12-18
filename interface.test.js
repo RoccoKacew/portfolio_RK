@@ -87,9 +87,10 @@ function render(hash){
     vm.runInContext(fs.readFileSync(__dirname+'/'+file+'.js','utf8'),ctx,{filename:file+'.js'});
   return {ctx,elements,click:action=>elements['#app'].onclick({target:{closest:()=>({dataset:{action}})}})};
 }
-test('Portada con cuatro destinos',()=>{
+test('Portada con once destinos',()=>{
   const {elements}=render('');
   for(const id of Object.keys(cases)) assert.ok(elements['#app'].innerHTML.includes('#'+id));
+  for(const id of ["marea","bastion","codec","precios","equipo","casa","experimento"]) assert.ok(elements["#app"].innerHTML.includes(id+".html"));
 });
 for(const id of Object.keys(cases)) test(id+' · interfaz, escenarios, reinicio y CSV',()=>{
   const {ctx,elements,click}=render('#'+id);
