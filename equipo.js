@@ -52,7 +52,7 @@ else {
  <div class="panel picker"><h3 id="currentPart"></h3><div id="choices"></div>
  <div id="ramCount">${options('units','Cantidad de módulos de RAM',['1 × 16 GB','2 × 16 GB'])}</div>
  <div id="checks"></div></div></div>
- <div id="info"></div>
+ <div id="budget60"></div><div id="info"></div>
  <div class="split"><div class="stack">${panel('Configuración B',`${field('budget','Presupuesto total (ARS)',2400000,1)}<div id="parts"></div>`)}</div>
  <div class="stack"><div id="bill"></div><div id="compare"></div>
 
@@ -80,6 +80,8 @@ else {
  }
  function selectSlot(node){
   active=+node.dataset.slot;paintPC();
+  el('budget60').querySelectorAll('.pieces60 button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.slot===active)));
+  if(node.closest('#budget60'))el('machine').scrollIntoView({block:'center'});
   if(window.innerWidth<871)el('currentPart').scrollIntoView({block:'nearest'});
  }
  lab.onkeydown=e=>{
@@ -97,6 +99,10 @@ else {
   result=build(ids,custom,sticks);
   paintPC();
   const {parts,prices,issues,total}=result,delta=num('budget')-total;
+  const colors=['#7eead1','#9faaff','#faac83','#ad84fb','#ffc860','#73c8ff','#f797b2'];
+  el('budget60').innerHTML=panel('Distribución del presupuesto',`<div class="row"><b>${cash(total)} de ${cash(num('budget'))}</b><span>${fmt(total/num('budget')*100)} %</span></div>
+   <div class="spend60">${prices.map((n,i)=>n?`<button data-slot="${i}" aria-label="Elegir ${categories[i]} por ${cash(n)}" title="${categories[i]} · ${cash(n)}" style="width:${n/Math.max(total,num('budget'))*100}%;background:${colors[i]}"></button>`:'').join('')}</div>
+   <div class="pieces60">${prices.map((n,i)=>`<button data-slot="${i}" aria-pressed="${active===i}"><i style="background:${colors[i]}"></i>${categories[i]}<b>${cash(n)}</b></button>`).join('')}</div>`);
   el('info').innerHTML=kpis([['Total B',cash(total),'Pesos argentinos'],['Presupuesto',cash(Math.abs(delta)),delta<0?'Por encima del tope':'Disponible'],['Memoria',sticks*16+' GB','DDR'+parts[2][4]],['Plataforma','AM'+parts[0][4],parts[5][4]+' W de fuente']]);
   el('checks').innerHTML=`<div class="callout ${issues.length?'warn':''}">${issues.join('<br>')||'Sin conflictos en los cuatro chequeos básicos.'}${delta<0?'<br>Superaste tu presupuesto.':''}</div>`;
   if(rebuild)el('bill').innerHTML=panel('Precios unitarios · ARS',parts.map(([name,price,source,detail],i)=>`<div class="component"><div><b>${name}</b><small>${detail} ${source===null?'':` · <a href="${sources[source]}" target="_blank" rel="noopener" style="text-decoration:underline">Fuente ↗</a>`}</small></div>${price?field('cost'+i,'',custom[i+'-'+ids[i]]??price,0):'—'}</div>`).join('')+`<div class="actions">${action('restore','Precios originales')}${action('export','Exportar CSV',true)}</div>`);

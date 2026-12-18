@@ -1,6 +1,6 @@
 'use strict';
 // CPU ray tracer. A median-split bounding volume hierarchy prunes primary and shadow rays.
-function trace({objects,camera,width,height,quality,light,start=0,end=height,pick,atlas}){
+function trace({objects,camera,width,height,quality,light,start=0,end=height,pick,atlas,mask,owner}){
  const pixels=new Uint8ClampedArray(width*(end-start)*4);
  const surfaces=new Uint16Array(width*(end-start));
  const minus=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -81,6 +81,7 @@ function trace({objects,camera,width,height,quality,light,start=0,end=height,pic
  const {eye,front,right,up,zoom}=camera;
  const sun=light===2?[1.65,2.55,.6]:[-2.35,2.42,-.85];
  for(let y=start;y<end;y++)for(let x=0;x<width;x++){
+  if(mask&&mask[x+y*width]!==owner)continue;
   const u=(x+.5-width/2)/height/zoom,v=(height/2-y-.5)/height/zoom;
   const dir=[0,1,2].map(i=>front[i]+right[i]*u+up[i]*v);
   const {hit:o,dist}=cast(eye,dir),k=4*(x+(y-start)*width);

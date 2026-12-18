@@ -150,7 +150,7 @@ else {
    const context=buf.getContext('2d');
    context.drawImage(samples,0,0);
    atlas=context.getImageData(0,0,887,592).data;
-   if(!drag&&revision<3&&!canvas.hidden)draw();
+   if(!drag&&revision<3&&!canvas.hidden){draw()}
   }catch{/* A local file URL can have an opaque origin. Keep procedural materials. */}
  };
  samples.src='rooms.webp';
@@ -159,7 +159,7 @@ else {
   const data={width,height,atlas,camera:cam,objects:scene(items,el('wall').value,num('floor'),num('light'),num('angle'),num('elevation')),quality,light:num('light')};
   const token=++revision;
   workers.splice(0).forEach(w=>w.terminate());
-  const count=quality===1?1:Math.min(6,navigator.hardwareConcurrency||3);
+  const count=Math.min(6,navigator.hardwareConcurrency||3);
   let pending=count;
   for(let i=0;i<count;i++){
    // Overlap filter edges to avoid visible boundaries between workers.
@@ -172,9 +172,9 @@ else {
     if(--pending)return;
     hitMap=ids;
     canvas.width=width;canvas.height=height;ctx.putImageData(new ImageData(pixels,width,height),0,0);
-    el('status').textContent=quality===1?'Vista rápida':width+' × '+height+' · '+quality+' muestras por píxel';
+    el('status').textContent=quality===1?'Ajustando sombras…':width+' × '+height+' · '+quality+' muestras por píxel';
     el('png').disabled=false;
-    if(quality===1&&!drag)timer=setTimeout(()=>{timer=null;pass(960,6)},180);
+    if(quality===1&&!drag)timer=setTimeout(()=>{timer=null;pass(width,6)},80);
    }
    function fallback(){
     const pick=new Uint8Array(width*(end-start));
@@ -204,7 +204,10 @@ else {
    if(Math.abs(a.x-b.x)<(w+u)/2-.001&&Math.abs(a.z-b.z)<(d+v)/2-.001)conflicts.push(furniture[a.type][0]+' / '+furniture[b.type][0]);
   }
   el('collision').innerHTML=conflicts.length?`<p class="callout warn">Revisá la superposición en planta · ${conflicts.slice(0,3).join(', ')}</p>`:'';
-  pass(hd?1600:400,hd?16:1);
+  const width=hd?1600:Math.max(canvas.width,960);
+  const first=revision<2&&!hitMap;
+  if(!drag)hitMap=null;
+  pass(width,hd?16:first?1:6);
  }
  function inspector(){
   const f=items[index];
@@ -224,6 +227,7 @@ else {
  lab.onchange=e=>{
   const id=e.target.id;
   if(id==='type')return;
+  if(drag?.slider){drag.released=true;drag=null}
   if(id==='item'){index=num(id);inspector();previous=snapshot();return}
   checkpoint();
   if(id==='space'){room=num(id);items=spaces[room].map(a=>place(...a));index=1}
@@ -241,8 +245,13 @@ else {
   const id=e.target.id,f=items[index];
   if(e.target.tagName==='SELECT')return;
   if(id==='paint')f.color=el(id).value;
-  if(id==='x'||id==='z'){f[id]=num(id);fit(f)}
-  clearTimeout(timer);timer=setTimeout(()=>draw(),60);
+  if(id==='x'||id==='z'){
+   if(hitMap&&!drag){drag={ox:f.x,oz:f.z,slider:true};lift()}
+   f[id]=num(id);fit(f);
+   if(drag?.slider){preview();return}
+  }
+  clearTimeout(timer);timer=null;
+  el('status').textContent='Soltá para actualizar la iluminación.';
  };
  function referenceMode(on){
   el('reference').hidden=!on;canvas.hidden=on;
@@ -275,22 +284,75 @@ else {
   if(id==='del'){items.splice(index,1);index=Math.max(0,index-1)}
   finish();
  };
+ // Retain full-resolution layers while the ray tracer rebuilds lighting.
+ function project(x,z){
+  const delta=[x-cam.eye[0],-cam.eye[1],z-cam.eye[2]];
+  const dot=a=>a.reduce((v,c,i)=>v+c*delta[i],0),depth=Math.max(.1,dot(cam.front));
+  const k=cam.zoom*canvas.height/depth;
+  return {x:canvas.width/2+dot(cam.right)*k,y:canvas.height/2-dot(cam.up)*k,k};
+ }
+ function lift(){
+  const d=drag,{width,height}=canvas,owner=index+1;
+  workers.splice(0).forEach(w=>w.terminate());revision++;clearTimeout(timer);timer=null;
+  el('png').disabled=true;
+  const layer=()=>Object.assign(document.createElement('canvas'),{width,height});
+  d.origin=project(d.ox,d.oz);d.base=layer();d.cut=layer();
+  const bg=d.base.getContext('2d'),part=d.cut.getContext('2d');
+  const raw=ctx.getImageData(0,0,width,height),cut=part.createImageData(width,height);
+  const data=new Uint32Array(raw.data.buffer),fg=new Uint32Array(cut.data.buffer);
+  for(let i=0;i<hitMap.length;i++)if(hitMap[i]===owner)fg[i]=data[i];
+  part.putImageData(cut,0,0);
+  // Leave the source visible as a faint placement guide until hidden surfaces resolve.
+  bg.drawImage(canvas,0,0);bg.globalAlpha=.58;bg.globalCompositeOperation='source-atop';
+  const tint=layer(),tc=tint.getContext('2d');tc.drawImage(d.cut,0,0);tc.globalCompositeOperation='source-in';tc.fillStyle='#efe7d8';tc.fillRect(0,0,width,height);bg.drawImage(tint,0,0);
+  bg.globalAlpha=1;bg.globalCompositeOperation='source-over';
+  try{
+   const w=new Worker(workerURL),source=hitMap,token=revision;
+   w.onmessage=e=>{
+    w.terminate();
+    if(d!==drag&&!(revision===token+1&&!hitMap&&d.released))return;
+    const hole=new Uint32Array(e.data.p.buffer);
+    for(let i=0;i<data.length;i++)if(source[i]===owner)data[i]=hole[i];
+    bg.putImageData(raw,0,0);preview(d);
+   };
+   w.postMessage({width,height,start:0,end:height,camera:cam,atlas,mask:hitMap,owner,quality:2,light:num('light'),
+    objects:scene(items,el('wall').value,num('floor'),num('light'),num('angle'),num('elevation')).filter(o=>o.owner!==owner)});
+  }catch{/* The final render still falls back to the main thread. */}
+ }
+ function preview(d=drag){
+  const f=items[index];
+  if(!d?.cut||!f)return;
+  const p=project(f.x,f.z),q=d.origin,scale=p.k/q.k;
+  ctx.drawImage(d.base,0,0);
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(scale,scale);
+  ctx.shadowBlur=16;ctx.shadowColor='#35261066';ctx.shadowOffsetY=8;
+  ctx.drawImage(d.cut,-q.x,-q.y);ctx.restore();
+  if(d.released)return;
+  const overlap=items.some(o=>{if(o===f||o.type===2||f.type===2)return false;
+   const [w,h]=bounds(o),[a,b]=bounds(f);return Math.abs(o.x-f.x)<(w+a)/2-.001&&Math.abs(o.z-f.z)<(h+b)/2-.001});
+  el('status').textContent=furniture[f.type][0]+'  ·  '+fmt(f.x)+' m / '+fmt(f.z)+' m'+(overlap?'  ·  Superposición':'');
+  el('x').value=f.x;el('z').value=f.z;
+ }
  canvas.onpointerdown=e=>{
+  if(drag||!hitMap||canvas.hidden)return;
   const b=canvas.getBoundingClientRect();
   const x=Math.floor((e.clientX-b.left)*canvas.width/b.width),y=Math.floor((e.clientY-b.top)*canvas.height/b.height);
-  const target=hitMap?.[x+y*canvas.width]-1;
+  const target=hitMap[x+y*canvas.width]-1;
   if(!items[target])return;
   index=target;const f=items[index];
-  drag={x:e.clientX,z:e.clientY,ox:f.x,oz:f.z,scale:8/(b.height*cam.zoom)};
+  drag={x:e.clientX,z:e.clientY,ox:f.x,oz:f.z,scale:canvas.height/b.height/project(f.x,f.z).k,id:e.pointerId};
   canvas.setPointerCapture(e.pointerId);inspector();previous=snapshot();
  };
  canvas.onpointermove=e=>{
-  if(!drag)return;
-  const u=(e.clientX-drag.x)*drag.scale,v=(e.clientY-drag.z)*drag.scale*1.3;
-  if(!drag.moved){if(Math.abs(u)+Math.abs(v)<.035)return;checkpoint();drag.moved=true}
+  if(!drag||drag.id!==e.pointerId)return;
+  const u=(e.clientX-drag.x)*drag.scale,v=(e.clientY-drag.z)*drag.scale/Math.max(.42,-cam.front[1]);
+  if(!drag.moved){if(Math.abs(u)+Math.abs(v)<.025)return;checkpoint();drag.moved=true;lift()}
   fit(Object.assign(items[index],{x:drag.ox+u*cam.right[0]-v*cam.right[2],z:drag.oz+u*cam.right[2]+v*cam.right[0]}));
-  if(!timer)timer=setTimeout(()=>{timer=null;draw()},95);
+  preview();
  };
- canvas.onpointerup=canvas.onpointercancel=()=>{if(drag){const moved=drag.moved;drag=null;if(moved)finish()}};
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const moved=drag.moved;drag.released=true;drag=null;if(moved)finish();
+ };
  finish();
 }

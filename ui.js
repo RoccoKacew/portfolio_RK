@@ -196,7 +196,7 @@ function diagram(r) {
     const title=escapeText(l.a+' → '+l.b+' · '+l.delay+' ms');
     return `<g role="button" tabindex="0" data-action="toggle:${l.id}" aria-label="Alternar ${title}">
       <title>${title}</title><path d="${path}" stroke="transparent" stroke-width="18" fill="none"/>
-      <path d="${path}" stroke="${color}" stroke-width="${selected?4:2}" stroke-dasharray="${l.active?'none':'5 5'}" fill="none" marker-end="url(#tip)"/>
+      <path d="${path}" class="${selected?'traffic60':''}" stroke="${color}" stroke-width="${selected?4:2}" stroke-dasharray="${l.active?'none':'5 5'}" fill="none" marker-end="url(#tip)"/>
       <text x="${(x+u+2*midX)/4}" y="${(y+v+2*midY)/4+4}" fill="${color}" stroke="white" stroke-width="5" paint-order="stroke" font-weight="700" font-size="14">${l.delay}</text></g>`;
   }).join('');
   const nodes=r.names.map(name=>{
@@ -227,6 +227,27 @@ function networkView(r,base){
     panel('Enlaces',table(report.headers.slice(0,-1),rows,r.links.map(l=>button('toggle:'+l.id,c.disabled.includes(l.id)?'Reconectar':'Cortar'))));
 }
 
+// Views operate on the same filtered data as each exported report.
+function monitor(key,r){
+ if(key==='stock'){
+  const list=r.products.slice(0,8);
+  return panel('Cobertura del pedido',`<div class="rack">${list.map(p=>{
+   const have=Math.min(p.stock,p.target),total=Math.max(1,p.target);
+   return `<div><small>${escapeText(p.sku)}</small><div class="shelf"><i style="width:${100*have/total}%"></i><i style="width:${100*Math.min(p.buy,p.target-have)/total}%"></i></div><b>${p.gap?fmt(p.gap)+' pendientes':'Cubierto'}</b></div>`
+  }).join('')}</div>`,'Stock en azul, reposición en verde y faltante en ámbar. Hasta ocho productos prioritarios.');
+ }
+ if(key==='viajes'){
+  const peak=Math.max(1,...r.data.map(d=>d.count));
+  return panel('Bicicletas en estación',`<div class="stations">${r.data.slice(0,10).map(d=>`<div><b>${escapeText(d.name)}</b><div class="docks" style="--fill:${d.count/peak*100}%"></div><strong>${d.count}</strong></div>`).join('')}</div>`,'Al cierre de la hora elegida. Escala relativa a la estación con más bicicletas. Hasta diez estaciones.');
+ }
+ if(key==='cobros'){
+  const share=r.balance?100*r.expected/r.balance:0;
+  return panel('Exposición de la cartera',`<div class="exposure"><div class="meter" style="--fraction:${share}%"><b>${fmt(share)} %</b></div><div><small>Recupero estimado</small><h2>${money(r.expected)}</h2><p>${money(r.balance-r.expected)} en riesgo</p></div></div>`);
+ }
+ const route=r.best?.data||[];
+ return panel('Recorrido del paquete',route.length?`<div class="routeflow">${route.map((a,i)=>`<span style="--step:${i}">${escapeText(a[0])}</span>`).join('')}</div>`:'<p>No hay una ruta disponible para la carga solicitada.</p>',route.length?fmt(r.best.metric)+' ms · '+(route.length-1)+' saltos. La animación indica el orden de paso.':'');
+}
+
 function results() {
   const engine=engines[key];
   const c=state.config;
@@ -236,7 +257,7 @@ function results() {
   const result=engine(state.rows,c);
   const base=engine(baseline.rows,baseline.config);
   const views={stock:stockView,viajes:bikeView,cobros:cashView,rutas:networkView};
-  $('#results').innerHTML=views[key](result,base);
+  $('#results').innerHTML=monitor(key,result)+views[key](result,base);
 }
 
 function draw(){

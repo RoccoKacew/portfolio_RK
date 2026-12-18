@@ -164,3 +164,31 @@ test('La selección por píxel coincide entre el render completo y por bandas',(
  trace({...data,start:40,end:90,pick:section});
  assert.deepEqual(section,pick.slice(width*40,width*90));
 });
+
+test('El parche del arrastre solo reconstruye los píxeles del objeto movido',()=>{
+ const width=160,height=104,pick=new Uint8Array(width*height);
+ const opts={width,height,quality:2,light:0,camera:room.cameraFor(-9,9,1.43),
+  objects:room.scene(room.spaces[0].map(a=>room.place(...a)),'#eee8dc',0,0,-9)};
+ trace({...opts,pick});
+ const patch=trace({...opts,objects:opts.objects.filter(o=>o.owner!==3),owner:3,mask:pick});
+ assert.ok(pick.includes(3));
+ for(let i=0;i<pick.length;i++)assert.equal(patch[4*i+3],pick[i]===3?255:0);
+});
+for(const id of ['marea','bastion'])test(id+' · sprites durante la partida y coordenadas del atlas',async()=>{
+ const calls=[],elements={};
+ const g=new Proxy({drawImage:(...args)=>calls.push(args),createRadialGradient:()=>({addColorStop(){}})},{get:(o,key)=>o[key]||blank});
+ const ctx=vm.createContext({Image:class{decode(){return Promise.resolve()}},module:{exports:{}},el:key=>elements[key]??={classList:{toggle(){}}}});
+ vm.runInContext(fs.readFileSync('arcade.js','utf8'),ctx);
+ await vm.runInContext('art60.ready',ctx);
+ vm.runInContext(fs.readFileSync(id+'.js','utf8'),ctx);
+ const game=ctx.module.exports,s=game.initial();
+ if(id==='bastion')for(let j=0;j<5;j++){s.energy=999;s.choice=j;game.pointer(s,141+j*112,124,true,blank)}
+ for(let i=0;i<360;i++)game.step(s,1/60,new Set(),blank);
+ game.paint(g,s);
+ const sprites=calls.filter(c=>c[0].src==='fleet.webp');
+ assert.ok(sprites.length>=7);
+ for(const [,x,y,w,h,...dest] of calls){
+  assert.ok(x>=0&&y>=0&&x+w<=1254&&y+h<=1254);
+  assert.ok(dest.every(Number.isFinite));
+ }
+});

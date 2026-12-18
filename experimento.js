@@ -48,7 +48,8 @@ else{
     <path d="M${pos(lo)} 61H${pos(hi)}" stroke="#128372" stroke-width="9" stroke-linecap="round"/>
     <circle cx="${pos(diff)}" cy="61" r="9" fill="#13283b" stroke="white" stroke-width="3"/>
     <g fill="#304a63" font-size="14" text-anchor="middle"><text x="280" y="122">0</text><text x="${Math.max(59,pos(lo))}" y="35">${pp(lo)}</text><text x="${Math.min(501,pos(hi))}" y="94">${pp(hi)}</text></g></svg>`;
-   el('results').innerHTML=panel('Resultado · '+[90,95,99][l]+' %',`<p class="callout ${valid?'':'warn'}">${verdict}</p>`+(valid?interval+table(['Estadístico Z','Valor p','IC de la diferencia'],[[fmt(z,4),pvalue<.0001?'< 0,0001':fmt(pvalue,4),pp(lo)+' a '+pp(hi)]]):''))+
+   const cohorts=panel('Conversión en perspectiva',`<div class="cohorts">${[p,q].map((a,i)=>`<div><b>Grupo ${'AB'[i]} · ${pct(a)}</b><div class="dotgrid">${Array.from({length:100},(_,j)=>`<i style="--fraction:${Math.max(0,Math.min(100,a*10000-j*100))}%"></i>`).join('')}</div><small>${fmt(vals[2*i+1])} de ${fmt(vals[2*i])} usuarios</small></div>`).join('')}</div>`,'Cada punto representa un punto porcentual. El relleno parcial muestra la fracción restante.');
+   el('results').innerHTML=cohorts+panel('Resultado · '+[90,95,99][l]+' %',`<p class="callout ${valid?'':'warn'}">${verdict}</p>`+(valid?interval+table(['Estadístico Z','Valor p','IC de la diferencia'],[[fmt(z,4),pvalue<.0001?'< 0,0001':fmt(pvalue,4),pp(lo)+' a '+pp(hi)]]):''))+
     panel('Compras por cada 1.000 usuarios',[p,q].map((a,i)=>`<div class="row"><b>Variante ${'AB'[i]}</b><b>${fmt(a*100,1)}</b></div><div class="segment"><i style="background:${i?'#128372':'#284a71'};width:${100*a/Math.max(p,q,.001)}%"></i></div>`).join('')+'<small>Escala relativa a la tasa más alta.</small>');
    rows=[['grupo','usuarios','compras'],['A',vals[0],vals[1]],['B',vals[2],vals[3]]];
    el('download').disabled=false;

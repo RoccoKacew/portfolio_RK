@@ -83,6 +83,48 @@ const naval={
   }
  },
  paint(g,s){
+  if(art60.loaded){
+  const {sprite,field,shadow,glow,tracer}=art60,t=s.time;
+  field(g,false,t);
+  reefs.forEach(([x,y,r],i)=>{
+   glow(g,x,y,1.54*r,'#56dfc3');
+   for(let n=0;n<2;n++){
+    const q=(t*.45+n*.5)%1;
+    g.globalAlpha=.38*(1-q);ring(g,x,y,r*(1+q*.32),'#aaffff',2);g.globalAlpha=1;
+   }
+   sprite(g,4+i%2,x,y,r*2.24,i*1.8);
+  });
+  for(const r of s.rafts){
+   const q=t%1;glow(g,r.x,r.y,39,'#ffbf32');
+   g.globalAlpha=1-q;ring(g,r.x,r.y,22+q*14,'#fff3a0',2);g.globalAlpha=1;
+   sprite(g,3,r.x,r.y+2*Math.sin(t*3),36,t*.12);
+  }
+  if(s.target){ring(g,s.target.x,s.target.y,11,'#cafaff',2);g.setLineDash([4,6]);line(g,s.x,s.y,s.target.x,s.target.y,'#def7fd99');g.setLineDash([])}
+  function ship(o,own){
+   const size=o.heavy?86:own?67:57;
+   shadow(g,o.x,o.y,size*.61,size*.41);
+   g.save();g.translate(o.x,o.y);g.rotate(o.angle);
+   if(!own||s.trail.length)for(let i=0;i<40;i++){
+    const q=(i*.17+t*1.5)%1;
+    g.globalAlpha=.62*(1-q);
+    circle(g,-size*.32-q*56,Math.sin(i*14)*(7+q*14)+(i%2?1:-1)*(3+q*7),1+q*3,'#d4ffff');
+   }
+   g.restore();
+   sprite(g,own?0:o.heavy?2:1,o.x,o.y,size,o.angle);
+   if(own){
+    g.save();g.translate(o.x,o.y);g.rotate(o.angle);
+    poly(g,[[42,0],[34,-5],[34,5]],'#83ffe4');g.restore();
+    box(g,o.x-22,o.y+23,44,5,'#092235',2);box(g,o.x-22,o.y+23,44*s.hp/s.max,5,s.hp>30?'#5cffcc':'#ff6445',2);
+   }else{glow(g,o.x,o.y-19,10,'#ff462d');circle(g,o.x,o.y-19,3,'#ff624c')}
+  }
+  for(const f of s.foes)ship(f,false);
+  ship(s,true);
+  if(s.shield>0)ring(g,s.x,s.y,32,'#e9fbff',2);
+  if(s.ring>0){const r=200*(1-s.ring/.45);ring(g,s.x,s.y,r,'#8dfff1',5);ring(g,s.x,s.y,r*.86,'#8dfff166',11)}
+  for(const b of s.shots)tracer(g,b.x,b.y,b.dx*.047,b.dy*.047,b.hostile?'#ff4928':'#55fffc',b.hostile?6:4);
+  if(s.upgrade){box(g,255,20,514,48,'#021a29e8',18);label(g,512,45,'Sector despejado · elegí una mejora abajo',20)}
+
+  }else{
   const ocean=g.createLinearGradient(0,0,940,576);
   ocean.addColorStop(0,'#114865');ocean.addColorStop(.55,'#126b7c');ocean.addColorStop(1,'#102f54');
   box(g,0,0,1024,576,ocean);
@@ -114,6 +156,7 @@ const naval={
   if(s.ring>0)ring(g,s.x,s.y,200*(1-s.ring/.45),'#8dfff1',5);
   for(const b of s.shots){circle(g,b.x,b.y,8,b.hostile?'#ff442d60':'#85fff860');circle(g,b.x,b.y,4.5,b.hostile?'#ff7850':'#edffff')}
   if(s.upgrade)label(g,512,45,'Sector despejado · elegí una mejora abajo',23);
+  }
   el('perks').hidden=!s.upgrade;
   el('pulse').disabled=s.pulse>0||s.upgrade;
   el('pulse').textContent=s.pulse>0?'Recarga · '+Math.ceil(s.pulse)+' s':'Pulso · E';

@@ -1,4 +1,46 @@
 'use strict';
+
+// Bounds in the original transparent atlas. Center of rotation is independent of the weapon length.
+const art60=(()=>{
+ const sprites=new Image(),terrain=new Image();
+ sprites.src='fleet.webp';terrain.src='terrain.webp';
+ const boxes=[
+ [9,81,299,167],[329,86,286,152],[624,87,314,162],[966,44,252,247],
+ [6,320,311,305],[323,318,302,302],[635,319,293,301],[934,374,320,195],
+ [3,631,306,280,123],[316,632,312,277,119],[630,635,258,275],[900,633,354,275,121],
+ [23,975,219,188],[312,937,269,262],[620,934,282,275],[911,919,338,305]];
+ let loaded=false;
+ const ready=Promise.all([sprites.decode(),terrain.decode()]).then(()=>loaded=true).catch(()=>false);
+ function sprite(g,i,x,y,w,a=0){
+  const [sx,sy,sw,sh,anchor=sw/2]=boxes[i],scale=w/sw;
+  g.save();g.translate(x,y);g.rotate(a);
+  g.drawImage(sprites,sx,sy,sw,sh,-anchor*scale,-sh*scale/2,w,sh*scale);g.restore();
+ }
+ function field(g,ice,t){
+  const y=ice?630:2;
+  if(ice)g.drawImage(terrain,0,y,1254,621,0,0,1024,576);
+  else {
+   // Wave displacement in narrow bands preserves a stable coastline and hit coordinates.
+   for(let j=0;j<576;j+=6){
+    const dx=7+3*Math.sin(t*.8+j*.035)+3*Math.cos(t*1.4+j*.08);
+    g.drawImage(terrain,dx,4+j*1.065,1238,6.45,0,j,1024,6.1);
+   }
+  }
+ }
+ function glow(g,x,y,r,c){
+  const shade=g.createRadialGradient(x,y,0,x,y,r);
+  shade.addColorStop(0,c+'af');shade.addColorStop(1,c+'00');circle(g,x,y,r,shade);
+ }
+ function shadow(g,x,y,w,h){
+  g.save();g.translate(x+3,y+6);g.scale(1,h/w);glow(g,0,0,w,'#000610');g.restore();
+ }
+ function tracer(g,x,y,dx,dy,c,r){
+  glow(g,x,y,r*3,c);line(g,x-dx,y-dy,x,y,c,r*.75);circle(g,x,y,r,c);circle(g,x,y,r*.55,'#ffffff');
+ }
+ return {sprite,field,glow,shadow,tracer,ready,get loaded(){return loaded}};
+})();
+
+
 // Fixed time steps separate the simulation clock from the screen refresh rate.
 class Arcade {
  constructor(game){
@@ -9,6 +51,9 @@ class Arcade {
    <div id="tools"></div><div class="row"><small id="record"></small><small>Espacio · pausa automática al cambiar de pestaña</small></div>
    ${panel('Cómo jugar',game.manual)}`;
   const canvas=el('screen'),g=canvas.getContext('2d');
+  const ratio=Math.min(1.75,Math.max(1,devicePixelRatio*canvas.clientWidth/1024));
+  canvas.width=Math.round(1024*ratio);canvas.height=Math.round(576*ratio);
+  g.scale(canvas.width/1024,canvas.height/576);g.imageSmoothingQuality='high';
   g.textAlign='center';g.textBaseline='middle';
   const keys=new Set();
   let mode='ready',state,previous=0,acc=0,fx=[],audio,on=false,tick=0;
@@ -36,14 +81,21 @@ class Arcade {
    }else if(mode==='pause')start();
   }
   function start(){
+   if(el('start').disabled)return;
    if(mode==='end')reset();
+   document.body.classList.add('playing');
+   el('lab').scrollIntoView({block:'start'});
    mode='play';el('cover').hidden=true;el('pause').textContent='Pausa';previous=performance.now();beep();
   }
   function paint(){
+   g.save();
+   const shake=fx.length>12&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(2.5,fx.length/15):0;
+   if(shake)g.translate(Math.sin(state.time*90)*shake,Math.cos(state.time*117)*shake);
    game.paint(g,state);
    for(const p of fx){g.globalAlpha=p.t*2;circle(g,p.x,p.y,p.t*9,p.color)}
-   g.globalAlpha=1;
-   el('hud').textContent=game.hud(state);
+   g.restore();
+   const hud=game.hud(state);
+   if(el('hud').textContent!==hud)el('hud').textContent=hud;
   }
   function frame(t){
    if(mode==='play'){
@@ -69,7 +121,14 @@ class Arcade {
    game.pointer(state,1024*(e.clientX-r.left)/r.width,576*(e.clientY-r.top)/r.height,e.type==='pointerdown',burst);
   }
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer(e)};
-  canvas.onpointermove=e=>{if(e.buttons&&game.drag)pointer(e)};
+  canvas.onpointermove=e=>{
+   if(e.buttons&&game.drag)pointer(e);
+   if(!game.drag){
+    const r=canvas.getBoundingClientRect(),col=Math.floor(((e.clientX-r.left)*1024/r.width-85)/112);
+    state.hover=col>=0&&col<7?7*Math.floor(((e.clientY-r.top)*576/r.height-65)/119)+col:-1;
+   }
+  };
+  canvas.onpointerleave=()=>state.hover=-1;
   window.addEventListener('keydown',e=>{
    if(e.repeat)return;
    if(e.code==='Space'&&mode!=='ready'){e.preventDefault();pause();return}
@@ -79,7 +138,14 @@ class Arcade {
   });
   window.addEventListener('keyup',e=>keys.delete(e.code));
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()});
-  reset();requestAnimationFrame(frame);
+  reset();
+  const play=el('start');play.disabled=true;
+  art60.ready.then(loaded=>{
+   play.disabled=false;
+   if(!loaded)el('message').textContent='Modo liviano · no se pudo cargar el arte. '+hint;
+   paint();
+  });
+  requestAnimationFrame(frame);
  }
 }
 function circle(g,x,y,r,c){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=c;g.fill()}

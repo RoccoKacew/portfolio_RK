@@ -1,0 +1,85 @@
+/* In-play composition */
+body:is(.marea,.bastion){background:#08131e;color:#eaf5ff;--ink:#eaf5ff;--line:#25364b;--muted:#abc1d1;--paper:#08131e}
+:is(.marea,.bastion) .panel,:is(.marea,.bastion) .editorial,:is(.marea,.bastion) .strip a{background:#102232;color:#ecf4ff}
+:is(.marea,.bastion) .eyebrow{color:#7de8dc}
+:is(.marea,.bastion) .brand b{background:#90ffec;color:#102333}
+:is(.marea,.bastion) #lab{scroll-margin:12px;gap:10px;max-width:min(100%,max(800px,calc((100svh - 188px)*1.777)));margin:auto;grid-template-columns:minmax(0,1fr)}
+:is(.marea,.bastion) #lab .gamebar{background:#112434;border:1px solid #244156;padding:8px 12px;font:600 14px/1.4 system-ui}
+#lab .gamebar b{color:#99f4e0;letter-spacing:.02em}
+#lab .gamebar button,#lab #tools button{color:#deeeff;background:#182f43;border:1px solid #34546b}
+#lab .gamebar button:hover,#lab #tools button:hover{border-color:#85e9d9}
+#lab #tools button.active,#lab #tools .primary{background:#73f5de;color:#06232a;border-color:#73f5de;box-shadow:0 0 16px #3af9cc2b}
+#lab #tools .actions{margin:0;gap:6px}
+#lab #tools .actions button{flex:auto;padding:9px 7px}
+#lab #tools button:is(#tool0,#tool1,#tool2,#tool3,#tool4):before{display:inline-block;vertical-align:middle;content:"";width:32px;height:32px;background:url(fleet.webp) 0% 66.67%/400% 400%;margin-right:4px}
+#lab #tools #tool1:before{background-position:33.33% 66.67%}
+#lab #tools #tool2:before{background-position:66.67% 66.67%}
+#lab #tools #tool3:before{background-position:100% 33.33%}
+#lab #tools #tool4:before{background-position:100% 66.67%}
+#lab .stage{border:1px solid #34546b;border-radius:16px;box-shadow:0 15px 55px #0005;overflow:hidden}
+#lab #screen{aspect-ratio:16/9;cursor:crosshair}
+#lab #cover{padding:10px}
+#lab #cover p{color:white;text-shadow:0 2px 8px black}
+#lab #cover h2{line-height:1}
+#lab #room{background-image:url(living.jpg?v=60)}
+#lab #status{font-variant-numeric:tabular-nums}
+.canvas60{padding:20px;background:radial-gradient(ellipse at top left,#244354,#0c192b);border-radius:16px;color:#e7f8ff;font-variant-numeric:tabular-nums}
+#lab .canvas60 input{accent-color:#53e8c2}
+#rate60{color:#87fbe5}
+.hist60{display:flex;align-items:end;gap:4px;height:162px}
+#lab .hist60 button{flex:1;min-width:0;max-width:56px;border:none;font:600 clamp(10px,1.2vw,14px) monospace;padding:0 0 4px;color:#a9c8d9;background:none}
+.hist60 button:before{display:block;content:"";height:var(--bar);min-height:3px;background:linear-gradient(#97bcff,#4467b2);border-radius:5px;margin-bottom:7px}
+.hist60 button:is([aria-pressed=true],:hover):before{background:linear-gradient(#9df6de,#26a693)}
+#byte60{margin-top:12px;font:14px/1.6 monospace;overflow-wrap:anywhere}
+.cohorts,.rack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cohorts>div{--dot:#33538c;border-radius:14px;background:#eef3fa;padding:14px;color:var(--dot)}
+.cohorts>div+div{--dot:#157b72;background:#e4f6ed}
+.dotgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:12px auto;max-width:195px}
+.dotgrid i{aspect-ratio:1;border-radius:50%;background:linear-gradient(to right,var(--dot) var(--fraction),#22385b1a var(--fraction))}
+.rack>div{min-width:0;overflow-wrap:anywhere;font-size:13px}
+.shelf,.docks,.spend60{border-radius:7px;height:18px;overflow:hidden;display:flex;background:#efaa62;margin:7px 0}
+.shelf i{background:#263f5c}.shelf i+i{background:#34b89a}
+.stations>div{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 35px;gap:14px;align-items:center;font-size:14px;overflow-wrap:anywhere}
+.docks{background:linear-gradient(90deg,var(--accent) var(--fill),#dae3e9 var(--fill));mask:repeating-linear-gradient(to right,#000 0 7px,transparent 7px 9px)}
+.exposure{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.meter{display:grid;place-items:center;position:relative;border-radius:50%;background:conic-gradient(#138571 var(--fraction),#efad83 var(--fraction));width:148px;aspect-ratio:1}
+.meter:before{content:'';position:absolute;inset:15%;border-radius:50%;background:white}
+.meter b{position:relative;font-size:19px}
+.routeflow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.routeflow span{font:bold 14px monospace;background:#e5edf6;color:#153454;border-radius:9px;padding:10px;overflow-wrap:anywhere}
+.routeflow span+span:before{content:"→ ";opacity:.65}
+.graph{background:radial-gradient(#92a7bf55 .8px,transparent .8px) 0 0/16px 16px}
+.traffic60{stroke-dasharray:9 3}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes signal60{to{stroke-dashoffset:-36}}
+ @keyframes light60{0%,70%,100%{filter:none}20%{filter:brightness(1.15);box-shadow:0 0 12px #59b6ee99}}
+ .traffic60{animation:signal60 1s linear infinite}
+ .routeflow span{animation:light60 2.4s calc(var(--step)*.28s) infinite}
+}
+#lab .spend60{height:23px;background:#2a3648;margin:17px 0}
+#lab .spend60 button{border:0;border-right:2px solid #151821;border-radius:0;padding:0;min-width:0}
+#lab .spend60 button:hover{filter:brightness(1.2)}
+.pieces60{display:flex;flex-wrap:wrap;gap:8px}
+#lab .pieces60 button{display:grid;grid-template-columns:12px auto;text-align:left;align-items:center;font-size:13px;gap:4px;flex:1}
+.pieces60 i{height:9px;width:9px;border-radius:50%}
+.pieces60 b{grid-column:2}
+#lab .pieces60 button[aria-pressed=true]{border-color:#81efde}
+@media(max-width:680px){
+ #lab .stage #cover{gap:6px;padding:6px}
+ #lab .stage #cover h2{font-size:24px}
+ #lab .stage #cover p{font-size:11px;line-height:1.25}
+ #lab .stage #cover button{padding:7px 20px}
+ #lab .gamebar b{flex-basis:100%;font-size:12px}
+ #lab #tools .actions button{font-size:12px;padding:6px}
+ .canvas60{padding:12px}.cohorts{gap:6px}.cohorts>div{padding:8px;font-size:13px}
+ .dotgrid{gap:3px}.hist60{gap:2px}.rack{gap:8px}
+ .stations>div{font-size:12px;gap:5px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .playing #lab{max-width:100%;grid-template-columns:minmax(0,1fr) 145px;align-items:start}
+ .playing .gamebar{grid-column:1/-1}
+ .playing #lab .stage{width:min(100%,calc((100svh - 85px)*1.777));justify-self:center}
+ .playing #lab #tools .actions button{padding:3px;font-size:11px}
+ .playing #lab #tools button:before{display:none!important}
+}
+

@@ -81,8 +81,16 @@ else {
   el('summary').innerHTML=kpis([['Original',fmt(bytes.length)+' B'],['Comprimido',fmt(packed.length)+' B','Incluye cabecera'],['Entropía',fmt(c.entropy,4),'bits por byte'],['Código medio',fmt(c.bits/bytes.length,4),'bits por byte']]);
   const rows=Array.from(c.counts,(n,i)=>[i,n]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]);
   const bits=Array.from(bytes.slice(0,42),b=>c.codes[b]).join(' ');
-  el('output').innerHTML=panel('Secuencia de bits · primeros 42 bytes',`<pre>${bits}</pre><p class="callout">El archivo ${packed.length<=bytes.length?'ahorra':'crece'} ${fmt(Math.abs(1-packed.length/bytes.length)*100)} % con cabecera. Carga útil · ${fmt(c.bits)} bits.</p>`)+
+  const freq=panel('Frecuencia de bytes',`<div class="canvas60"><div class="hist60">${rows.slice(0,12).map(([b,n],j)=>`<button type="button" aria-label="Byte ${b}, ${n} apariciones" data-byte="${j}" style="--bar:${n/rows[0][1]*125}px">${b.toString(16).toUpperCase().padStart(2,'0')}</button>`).join('')}</div><div id="byte60"></div></div>`,'Tocá una barra para inspeccionar el código. Se muestran hasta 12 valores hexadecimales.');
+  el('output').innerHTML=freq+panel('Secuencia de bits · primeros 42 bytes',`<pre>${bits}</pre><p class="callout">El archivo ${packed.length<=bytes.length?'ahorra':'crece'} ${fmt(Math.abs(1-packed.length/bytes.length)*100)} % con cabecera. Carga útil · ${fmt(c.bits)} bits.</p>`)+
     panel('Diccionario · '+rows.length+' símbolos',table(['Hex','ASCII','Apariciones','Código','Bits'],rows.map(([i,n])=>[i.toString(16).padStart(2,'0'),i===32?'Espacio':i>=33&&i<127?String.fromCharCode(i):'·',n,c.codes[i],c.codes[i].length])));
+  const inspect=j=>{
+   const [b,n]=rows[j];
+   el('byte60').textContent='Byte '+b+' · '+fmt(n)+' apariciones · '+fmt(100*n/bytes.length)+' % · '+c.codes[b];
+   el('output').querySelectorAll('[data-byte]').forEach(node=>node.setAttribute('aria-pressed',String(Number(node.dataset.byte)===j)));
+  };
+  el('output').onclick=e=>{if(e.target.dataset.byte!=null)inspect(+e.target.dataset.byte)};
+  inspect(0);
   el('status').textContent='Verificación correcta · original recuperado byte por byte.';
   el('encode').disabled=el('decode').disabled=false;
  }

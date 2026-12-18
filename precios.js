@@ -50,9 +50,35 @@ else {
    return [fmt(d)+' %',cash(s),cash(s*(1-load)-variable-fixed),cash(quote(v,v.qty,d).list)];
   });
   sheet=[['Concepto','ARS'],['Lista',list],['Venta',sale],...lines.map(([a,b])=>[a,b]),['Ganancia mensual',profit*v.qty],[],...Object.entries(v),[],['Promoción','Venta actual','Resultado unitario','Lista necesaria'],...matrix];
-  el('details').innerHTML=panel('Destino de cada venta',`<div class="segment">${lines.map(([,n,color])=>`<i style="background:${color};width:${sale?n/sale*100:0}%"></i>`).join('')}</div>${lines.map(([name,n,color])=>`<div class="row"><span><b style="color:${color}">●</b> ${name}</span><b>${cash(n)}</b></div>`).join('')}<p class="callout" style="margin-top:16px">Equilibrio mensual · ${fmt(minimum)} unidades. Con esta lista, el descuento total máximo para cubrir costos es ${fmt(q.maxDiscount)} %.</p>`)+
+  // Keep list price and coupon fixed while exploring the promotion curve.
+  const curve=Array.from({length:81},(_,i)=>list*(1-i/100)*(1-v.coupon/100)*(1-load)-variable-fixed);
+  const max=Math.max(1,curve[0]),min=Math.min(-1,curve[80]);
+  const py=a=>28+(max-a)/(max-min)*125;
+  const threshold=clampRate((1-(variable+fixed)/Math.max(.000001,list*(1-v.coupon/100)*(1-load)))*100);
+  function clampRate(a){return Math.max(0,Math.min(80,a))}
+  const pivot=40+threshold*6;
+  const graph=panel('Margen de maniobra',`<div class="canvas60"><div class="row"><span>Promoción simulada</span><b id="rate60"></b></div>
+   <svg viewBox="0 0 560 190" width="100%" role="img" aria-label="Ganancia por unidad según descuento">
+    <path d="M40 ${py(0)}H520" stroke="#bdcaca" stroke-dasharray="5 5"/>
+    <path d="M40 ${py(curve[0])}L${pivot} ${py(curve[0]+(curve[80]-curve[0])*threshold/80)}" stroke="#53e8c2" stroke-width="4"/>
+    <path d="M${pivot} ${py(curve[0]+(curve[80]-curve[0])*threshold/80)}L520 ${py(curve[80])}" stroke="#ff987f" stroke-width="4"/>
+    <g fill="#c7dbe3" text-anchor="middle" font-size="14">${[0,20,40,60,80].map(n=>`<text x="${40+n*6}" y="180">${n}%</text>`).join('')}</g>
+    <circle id="spot60" r="7" fill="white" stroke="#18475d" stroke-width="3"/>
+   </svg>
+   <input aria-label="Probar otra promoción" id="probe60" type="range" min="0" max="80" value="${Math.round(clampRate(v.discount))}"></div>`,'Mové el control para ver la ganancia por unidad manteniendo la lista y el cupón actuales.');
+
+  el('details').innerHTML=graph+panel('Destino de cada venta',`<div class="segment">${lines.map(([,n,color])=>`<i style="background:${color};width:${sale?n/sale*100:0}%"></i>`).join('')}</div>${lines.map(([name,n,color])=>`<div class="row"><span><b style="color:${color}">●</b> ${name}</span><b>${cash(n)}</b></div>`).join('')}<p class="callout" style="margin-top:16px">Equilibrio mensual · ${fmt(minimum)} unidades. Con esta lista, el descuento total máximo para cubrir costos es ${fmt(q.maxDiscount)} %.</p>`)+
    panel('¿Hasta dónde puedo descontar?',table(['Promo','Venta','Ganancia/u.','Lista objetivo'],matrix)+'<small>Las dos columnas centrales mantienen la lista actual y el cupón. La última recalcula la lista para conservar tu objetivo.</small>')+
    panel('Sensibilidad al volumen',table(['Unidades','Fijos / u.','Lista objetivo','Resultado mensual¹'],[...new Set([.5,.75,1,1.25,1.5].map(n=>Math.max(1,Math.round(v.qty*n))))].map(n=>[n,cash(v.fixed/n),cash(quote(v,n).list),cash((sale*(1-load)-variable)*n-v.fixed)]))+'<small>¹ Si mantenés la lista y los descuentos actuales.</small>');
+  const probe=el('probe60');
+  probe.oninput=e=>{
+   e?.stopPropagation();
+   const n=Number(probe.value);
+   el('spot60').setAttribute('cx',40+n*6);
+   el('spot60').setAttribute('cy',py(curve[n]));
+   el('rate60').textContent=n+' % · '+cash(curve[n])+' / u.';
+  };
+  probe.oninput();
  }
  function compare(){
   el('saved').innerHTML=saved.map((v,i)=>`<div class="row"><span>${i+1} · ${cash(quote(v).list)} · ${v.qty} u. · ${fmt(quote(v).margin)} %</span><div class="actions"><button data-open="${i}">Cargar</button><button data-remove="${i}">Quitar</button></div></div>`).join('')||'<p>Guardá la primera cotización y probá otra combinación de costos.</p>';
