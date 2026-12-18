@@ -10,22 +10,38 @@ const art60=(()=>{
  [3,631,306,280,123],[316,632,312,277,119],[630,635,258,275],[900,633,354,275,121],
  [23,975,219,188],[312,937,269,262],[620,934,282,275],[911,919,338,305]];
  let loaded=false;
- const ready=Promise.all([sprites.decode(),terrain.decode()]).then(()=>loaded=true).catch(()=>false);
+ // Cache downsampled sprites and native-size backgrounds once per game.
+ const tiles=[],scenes=[];
+ function prepare(){
+  if(typeof document==='undefined')return;
+  function bake(source,x,y,w,h,width,height){
+   const layer=Object.assign(document.createElement('canvas'),{width,height});
+   const context=layer.getContext('2d');context.imageSmoothingQuality='high';
+   context.drawImage(source,x,y,w,h,0,0,width,height);
+   return layer;
+  }
+  for(const [x,y,w,h] of boxes){
+   const width=Math.min(w,200);
+   tiles.push(bake(sprites,x,y,w,h,width,Math.round(width*h/w)));
+  }
+  scenes.push(bake(terrain,0,3,1254,621,1036,584),bake(terrain,0,630,1254,621,1024,576));
+ }
+ const ready=Promise.all([sprites.decode(),terrain.decode()]).then(()=>{prepare();return loaded=true}).catch(()=>false);
  function sprite(g,i,x,y,w,a=0){
   const [sx,sy,sw,sh,anchor=sw/2]=boxes[i],scale=w/sw;
   g.save();g.translate(x,y);g.rotate(a);
-  g.drawImage(sprites,sx,sy,sw,sh,-anchor*scale,-sh*scale/2,w,sh*scale);g.restore();
+  if(tiles[i])g.drawImage(tiles[i],-anchor*scale,-sh*scale/2,w,sh*scale);
+  else g.drawImage(sprites,sx,sy,sw,sh,-anchor*scale,-sh*scale/2,w,sh*scale);
+  g.restore();
  }
  function field(g,ice,t){
-  const y=ice?630:2;
-  if(ice)g.drawImage(terrain,0,y,1254,621,0,0,1024,576);
-  else {
-   // Wave displacement in narrow bands preserves a stable coastline and hit coordinates.
-   for(let j=0;j<576;j+=6){
-    const dx=7+3*Math.sin(t*.8+j*.035)+3*Math.cos(t*1.4+j*.08);
-    g.drawImage(terrain,dx,4+j*1.065,1238,6.45,0,j,1024,6.1);
-   }
-  }
+  const layer=scenes[Number(ice)];
+  if(!layer){g.drawImage(terrain,0,ice?630:3,1254,621,0,0,1024,576);return}
+  if(ice){g.drawImage(layer,0,0);return}
+  // One slow drift and a second translucent swell in place of per-strip resampling.
+  const dx=5*Math.sin(t*.63),dy=3*Math.cos(t*.82);
+  g.drawImage(layer,-6+dx,-4+dy);
+  g.globalAlpha=.17;g.drawImage(layer,-6-dx,-4-dy);g.globalAlpha=1;
  }
  function glow(g,x,y,r,c){
   const shade=g.createRadialGradient(x,y,0,x,y,r);
@@ -53,10 +69,10 @@ class Arcade {
   const canvas=el('screen'),g=canvas.getContext('2d');
   const ratio=Math.min(1.75,Math.max(1,devicePixelRatio*canvas.clientWidth/1024));
   canvas.width=Math.round(1024*ratio);canvas.height=Math.round(576*ratio);
-  g.scale(canvas.width/1024,canvas.height/576);g.imageSmoothingQuality='high';
+  g.scale(canvas.width/1024,canvas.height/576);g.imageSmoothingQuality='low';
   g.textAlign='center';g.textBaseline='middle';
   const keys=new Set();
-  let mode='ready',state,previous=0,acc=0,fx=[],audio,on=false,tick=0;
+  let mode='ready',state,previous=0,acc=0,fx=[],audio,on=false;
   const record=()=>el('record').textContent='Mejor puntaje local · '+read(id,0);
   function beep(hz=380){
    if(!on||!audio)return;
@@ -87,9 +103,10 @@ class Arcade {
    el('lab').scrollIntoView({block:'start'});
    mode='play';el('cover').hidden=true;el('pause').textContent='Pausa';previous=performance.now();beep();
   }
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   function paint(){
    g.save();
-   const shake=fx.length>12&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.min(2.5,fx.length/15):0;
+   const shake=fx.length>12&&!reduce.matches?Math.min(2.5,fx.length/15):0;
    if(shake)g.translate(Math.sin(state.time*90)*shake,Math.cos(state.time*117)*shake);
    game.paint(g,state);
    for(const p of fx){g.globalAlpha=p.t*2;circle(g,p.x,p.y,p.t*9,p.color)}
@@ -99,7 +116,7 @@ class Arcade {
   }
   function frame(t){
    if(mode==='play'){
-    acc+=Math.min(.16,(t-previous)/1000);
+    acc+=Math.min(.5,Math.max(0,t-previous)/1000);
     while(acc>=1/60){
      game.step(state,1/60,keys,burst);
      for(const p of fx){p.x+=p.dx/60;p.y+=p.dy/60;p.t-=1/60}
@@ -110,7 +127,7 @@ class Arcade {
      }
     }
     paint();
-   }else if(mode==='ready'&&++tick%15===0)paint();
+   }
    previous=t;requestAnimationFrame(frame);
   }
   el('start').onclick=start;el('pause').onclick=pause;el('restart').onclick=()=>{reset();start()};

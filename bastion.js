@@ -171,7 +171,7 @@ const lanes={
   for(const b of s.shots)circle(g,b.x,b.y,b.kind===4?9:5,units[b.kind].color);
   }
   for(let i=0;i<7;i++)el('tool'+i).classList.toggle('active',s.choice===i);
-  el('advice').textContent=s.note;
+  if(el('advice').textContent!==s.note)el('advice').textContent=s.note;
  }
 };
 if(typeof module!=='undefined')module.exports=lanes;else new Arcade(lanes);

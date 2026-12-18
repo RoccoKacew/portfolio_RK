@@ -159,8 +159,10 @@ const naval={
   }
   el('perks').hidden=!s.upgrade;
   el('pulse').disabled=s.pulse>0||s.upgrade;
-  el('pulse').textContent=s.pulse>0?'Recarga · '+Math.ceil(s.pulse)+' s':'Pulso · E';
-  el('order').textContent=s.upgrade?'Elegí una mejora para continuar.':s.left+s.foes.length?'Restan '+(s.left+s.foes.length)+' barcos · alcance '+s.range:'Recogé las balsas restantes.';
+  const pulseLabel=s.pulse>0?'Recarga · '+Math.ceil(s.pulse)+' s':'Pulso · E';
+  if(el('pulse').textContent!==pulseLabel)el('pulse').textContent=pulseLabel;
+  const orderLabel=s.upgrade?'Elegí una mejora para continuar.':s.left+s.foes.length?'Restan '+(s.left+s.foes.length)+' barcos · alcance '+s.range:'Recogé las balsas restantes.';
+  if(el('order').textContent!==orderLabel)el('order').textContent=orderLabel;
  }
 };
 if(typeof module!=='undefined')module.exports=naval;else new Arcade(naval);
